@@ -32,10 +32,13 @@
     "rxjs": "^7.8.2"
   },
   "jest": {
-    "preset": "ts-jest",
     "testEnvironment": "node",
     "rootDir": ".",
     "testRegex": "test/.*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.ts$": "ts-jest",
+      "^.+\\.mjs$": "<rootDir>/test/support/mjs-transform.mjs"
+    },
     "setupFiles": [
       "<rootDir>/test/setup.ts"
     ]
