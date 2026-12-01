@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import type { INestApplication } from "@nestjs/common";
+import type { INestApplication, ModuleMetadata } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import type { Pool } from "pg";
 import request from "supertest";
@@ -17,11 +17,12 @@ export interface TestApp {
 
 type Builder = ReturnType<typeof Test.createTestingModule>;
 
-/** `override`로 공급자를 바꿀 수 있다(토스 주소·대기 시간 등) */
+/** `override`로 공급자를 바꿀 수 있고(토스 주소·대기 시간 등), `extra`로 테스트 전용 모듈을 더할 수 있다 */
 export async function startApp(
   override?: (builder: Builder) => void,
+  extra: ModuleMetadata["imports"] = [],
 ): Promise<TestApp> {
-  const builder = Test.createTestingModule({ imports: [AppModule] });
+  const builder = Test.createTestingModule({ imports: [AppModule, ...extra] });
   override?.(builder);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
