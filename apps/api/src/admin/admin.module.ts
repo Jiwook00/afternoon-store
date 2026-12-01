@@ -6,6 +6,8 @@ import { AdminHeadersMiddleware } from "./admin-headers.middleware";
 import { AdminGuard } from "./admin.guard";
 import { CsController, TasksController } from "./cs.controller";
 import { CsService } from "./cs.service";
+import { MerchController } from "./merch.controller";
+import { MerchService } from "./merch.service";
 import { MdController } from "./md.controller";
 import { MdService } from "./md.service";
 
@@ -17,8 +19,9 @@ import { MdService } from "./md.service";
     MdController,
     TasksController,
     CsController,
+    MerchController,
   ],
-  providers: [AdminAuthService, AdminGuard, MdService, CsService],
+  providers: [AdminAuthService, AdminGuard, MdService, CsService, MerchService],
   exports: [AdminAuthService, AdminGuard],
 })
 export class AdminModule {
