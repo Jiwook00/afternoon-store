@@ -15,7 +15,8 @@ import type { Request, Response } from "express";
 import type { Pool } from "pg";
 import { PG_POOL } from "../db/pool";
 
-// M1 실측용 임시 경로. PROBES_ENABLED=1인 배포에서만 열린다. M3 전에 이 폴더를 지운다.
+// 배포 실측용 임시 경로(docs/deploy.md). PROBES_ENABLED=1인 배포에서만 열린다.
+// 관리자 인증을 만들기 전에 이 폴더를 지운다.
 function ensureEnabled(): void {
   if (process.env.PROBES_ENABLED !== "1") throw new NotFoundException();
 }

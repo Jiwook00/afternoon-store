@@ -5,8 +5,8 @@ import type { App } from "supertest/types";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/configure";
 
-// M1 실측용 임시 경로가 기본으로 닫혀 있고, 열면 관리자 쿠키와 같은 속성을 쓰는지
-describe("M1 실측 경로", () => {
+// 배포 실측용 임시 경로가 기본으로 닫혀 있고, 열면 관리자 쿠키와 같은 속성을 쓰는지
+describe("배포 실측 경로", () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
