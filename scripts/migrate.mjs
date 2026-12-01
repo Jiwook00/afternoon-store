@@ -1,6 +1,6 @@
 // db/migrations/*.sql을 이름 순서로 한 번씩 적용한다. 파일 하나 = 트랜잭션 하나.
 // 적용 기록은 schema_migrations. 동시에 두 번 돌아도 겹치지 않게 advisory lock을 잡는다.
-// 연결: MIGRATION_DATABASE_URL(Supabase 직접 연결 또는 세션 풀러 5432) → 없으면 DATABASE_URL.
+// 연결: MIGRATION_DATABASE_URL(Supabase 세션 풀러 5432 또는 직접 연결) → 없으면 DATABASE_URL.
 // 트랜잭션 풀러(6543)는 세션 단위 잠금을 보장하지 않으므로 쓰지 않는다.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +24,12 @@ const files = readdirSync(dir)
   .filter((name) => /^\d{3}_[a-z0-9_]+\.sql$/.test(name))
   .sort();
 
-const client = new pg.Client({ connectionString: url });
+// Supabase CA 인증서(PEM)가 있으면 인증서를 검증하는 TLS로 붙는다(API 풀과 같은 변수)
+const ca = process.env.DATABASE_CA_CERT?.replace(/\\n/g, "\n");
+const client = new pg.Client({
+  connectionString: url,
+  ...(ca ? { ssl: { ca } } : {}),
+});
 await client.connect();
 try {
   await client.query("SELECT pg_advisory_lock($1)", [LOCK_ID]);
