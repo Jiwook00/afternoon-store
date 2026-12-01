@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko" data-surface="admin">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>관리자 · 오후상점</title>
+    <link rel="stylesheet" href="/src/tokens.css" />
+    <link rel="stylesheet" href="/src/pack.css" />
+    <link rel="stylesheet" href="/src/shop-cards.css" />
+    <link rel="stylesheet" href="/src/admin.css" />
+  </head>
+  <body>
+    <aside class="notice">
+      티엠지홀딩스 지원용 비공식 과제 · 테스트 결제 · 실제 판매 아님
+    </aside>
+    <header class="masthead">
+      <div class="page">
+        <span class="wordmark">오후상점 관리자</span>
+        <a href="/">상점으로 돌아가기</a>
+      </div>
+    </header>
+    <main class="page">
+      <nav id="toolbar" aria-label="관리자 메뉴" hidden>
+        <button type="button" id="home">오늘 할 일</button>
+        <button type="button" id="workspace"></button>
+        <button type="button" id="merch" hidden>편성</button>
+        <button type="button" id="switch"></button>
+        <button type="button" id="logout">로그아웃</button>
+      </nav>
+      <p role="status" id="message"></p>
+      <section id="task" aria-label="업무 화면">
+        <p>체험 공간을 여는 중입니다.</p>
+      </section>
+    </main>
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>
