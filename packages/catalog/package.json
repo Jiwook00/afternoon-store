@@ -5,9 +5,14 @@
   "description": "상품·금액 계산·편성 규칙. 화면과 API가 같이 import한다",
   "type": "module",
   "exports": {
-    ".": "./src/catalog.mjs"
+    ".": {
+      "types": "./src/catalog.mjs",
+      "require": "./dist/catalog.cjs",
+      "default": "./src/catalog.mjs"
+    }
   },
   "scripts": {
+    "build": "node scripts/build-cjs.mjs",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {
