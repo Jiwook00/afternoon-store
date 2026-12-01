@@ -1,0 +1,40 @@
+{
+  "name": "@afternoon/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "오후상점 API (NestJS, Vercel 함수)",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env -r ts-node/register src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "jest --runInBand"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^11.2.12",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/supertest": "^7.2.1",
+    "jest": "^30.5.2",
+    "supertest": "^7.3.2",
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/platform-express": "^11.2.12",
+    "@vercel/functions": "^3.12.0",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "rootDir": ".",
+    "testRegex": "test/.*\\.spec\\.ts$",
+    "setupFiles": [
+      "<rootDir>/test/setup.ts"
+    ]
+  }
+}

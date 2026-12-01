@@ -46,6 +46,11 @@ export default defineConfig(
         },
       ],
       eqeqeq: ["error", "always"],
+      // NestJS 모듈은 데코레이터만 있는 빈 클래스다
+      "@typescript-eslint/no-extraneous-class": [
+        "error",
+        { allowWithDecorator: true },
+      ],
     },
   },
   {
