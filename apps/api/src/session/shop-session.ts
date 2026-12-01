@@ -5,7 +5,7 @@ import {
 } from "@nestjs/common";
 import type { Request } from "express";
 
-const UUID = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
+export const UUID = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
 
 /** 체험 세션 UUID. 상점 데이터(재고·판매 상태·주문·편성)는 모두 이 값으로 나뉜다 */
 export function checkShopSession(value: unknown): string {
