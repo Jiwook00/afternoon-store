@@ -4,8 +4,8 @@
   "private": true,
   "description": "오후상점 API (NestJS, Vercel 함수)",
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=.env -r ts-node/register src/main.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "dev": "npm run build -w @afternoon/catalog && node --watch --env-file-if-exists=.env -r ts-node/register src/main.ts",
+    "build": "npm run build -w @afternoon/catalog && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest --runInBand"
   },
@@ -36,6 +36,9 @@
     "testEnvironment": "node",
     "rootDir": ".",
     "testRegex": "test/.*\\.spec\\.ts$",
+    "moduleNameMapper": {
+      "^@afternoon/catalog$": "<rootDir>/../../packages/catalog/src/catalog.mjs"
+    },
     "transform": {
       "^.+\\.ts$": "ts-jest",
       "^.+\\.mjs$": "<rootDir>/test/support/mjs-transform.mjs"
