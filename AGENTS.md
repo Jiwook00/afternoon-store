@@ -44,6 +44,7 @@ AI가 코드를 많이 쓴다. 그래서 질문을 바꾼다. "이 코드가 맞
 | `npm run check`         | 포맷 검사 → 린트 → 타입 → 시크릿 검사 → 테스트(커밋 전에)                    |
 | `npm run format`        | Prettier로 전체 포맷                                                         |
 | `npm run build`         | 모든 워크스페이스 빌드                                                       |
+| `npm run e2e`           | 브라우저 테스트(1280px·390px). API·화면을 빌드해 띄우고 돈다. 테스트 DB 필요 |
 | `npm run check:secrets` | 추적 중인 파일에서 키 접두사·`.env` 검색                                     |
 | `npm run db:migrate`    | `db/migrations/*.sql`을 `DATABASE_URL`(또는 `MIGRATION_DATABASE_URL`)에 적용 |
 
