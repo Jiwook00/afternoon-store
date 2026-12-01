@@ -54,6 +54,10 @@ export default defineConfig(
     },
   },
   {
+    files: ["apps/web/src/**"],
+    languageOptions: { globals: { ...globals.browser } },
+  },
+  {
     // 예외: catalog는 작업장 파일을 내용 그대로 옮긴 타입 없는 JS다(M1).
     // 타입 기반 규칙을 켜면 50건이 나온다. M2에서 타입을 붙이며 이 블록을 지운다.
     files: ["packages/catalog/**"],
