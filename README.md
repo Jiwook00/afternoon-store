@@ -28,5 +28,9 @@ Node 22(`.nvmrc`)와 npm을 쓴다.
 
 ```sh
 npm ci
+# 테스트는 실제 PostgreSQL에 붙는다
+docker run -d --name afternoon-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=afternoon_test -p 55432:5432 postgres:15
+export DATABASE_URL=postgres://postgres:postgres@localhost:55432/afternoon_test
+npm run db:migrate
 npm run check   # 포맷·린트·타입·시크릿·테스트
 ```

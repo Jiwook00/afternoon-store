@@ -39,12 +39,21 @@ AI가 코드를 많이 쓴다. 그래서 질문을 바꾼다. "이 코드가 맞
 
 ## 명령어
 
-| 명령                    | 하는 일                                                   |
-| ----------------------- | --------------------------------------------------------- |
-| `npm run check`         | 포맷 검사 → 린트 → 타입 → 시크릿 검사 → 테스트(커밋 전에) |
-| `npm run format`        | Prettier로 전체 포맷                                      |
-| `npm run build`         | 모든 워크스페이스 빌드                                    |
-| `npm run check:secrets` | 추적 중인 파일에서 키 접두사·`.env` 검색                  |
+| 명령                    | 하는 일                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `npm run check`         | 포맷 검사 → 린트 → 타입 → 시크릿 검사 → 테스트(커밋 전에)                    |
+| `npm run format`        | Prettier로 전체 포맷                                                         |
+| `npm run build`         | 모든 워크스페이스 빌드                                                       |
+| `npm run check:secrets` | 추적 중인 파일에서 키 접두사·`.env` 검색                                     |
+| `npm run db:migrate`    | `db/migrations/*.sql`을 `DATABASE_URL`(또는 `MIGRATION_DATABASE_URL`)에 적용 |
+
+테스트는 실제 PostgreSQL이 필요하다. 로컬은 컨테이너 하나를 띄우고 `DATABASE_URL`을 준다.
+
+```sh
+docker run -d --name afternoon-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=afternoon_test -p 55432:5432 postgres:15
+export DATABASE_URL=postgres://postgres:postgres@localhost:55432/afternoon_test
+npm run db:migrate && npm run check
+```
 
 ## 기계가 먼저 거른다
 
