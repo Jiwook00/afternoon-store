@@ -1,0 +1,18 @@
+# 의존성·산출물
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.vercel/
+*.tsbuildinfo
+
+# 시크릿·환경 변수 (예시 파일만 커밋)
+.env
+.env.*
+!.env.example
+
+# 개인 메모는 저장소 밖에 둔다
+local/
+
+.DS_Store

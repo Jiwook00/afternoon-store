@@ -1,0 +1,43 @@
+{
+  "name": "afternoon-store",
+  "private": true,
+  "description": "오후상점 — 티엠지홀딩스 지원용 비공식 과제 · 테스트 결제 · 실제 판매 아님",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc -p tsconfig.json && node scripts/workspaces.mjs typecheck",
+    "test": "node scripts/workspaces.mjs test",
+    "build": "node scripts/workspaces.mjs build",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run check:secrets && npm run test",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,mts,cts,js,mjs,cjs}": [
+      "prettier --write",
+      "eslint --max-warnings 0 --no-warn-ignored"
+    ],
+    "*.{json,md,yml,yaml,css,html}": "prettier --write"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.10.1",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

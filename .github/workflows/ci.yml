@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: 포맷
+        run: npm run format:check
+      - name: 린트
+        run: npm run lint
+      - name: 타입
+        run: npm run typecheck
+      - name: 시크릿
+        run: npm run check:secrets
+      - name: 테스트
+        run: npm test
+      - name: 빌드
+        run: npm run build
