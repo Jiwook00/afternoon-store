@@ -1,8 +1,6 @@
--- 작업장 서버가 시작할 때 만들던 스키마의 최종 형태다.
--- 옛 데이터 보정문(stage 이름 변경, workspace 채우기, role_stock 삭제)은 새 DB에 필요 없어 넣지 않는다.
--- 테이블 이름 정리(demo_*)는 M2에서 한다.
+-- 오후상점 스키마: 결제·출고 장부, 상점(체험 세션별), 관리자.
 
--- 결제·출고 장부 (이름은 구형이지만 새 흐름이 모두 쓴다)
+-- 결제·출고 장부
 CREATE TABLE demo_orders (
   id uuid PRIMARY KEY,
   amount integer NOT NULL,
