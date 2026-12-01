@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import type { Pool } from "pg";
@@ -34,19 +34,34 @@ export async function startApp(
   };
 }
 
-/** 새 체험 세션 하나로 상점 API를 부른다 */
-export function shopClient(app: INestApplication<App>, session = randomUUID()) {
+/** 테스트용 접속자 IP. 운영에서는 Vercel이 이 헤더를 실제 IP로 덮어쓴다 */
+export function randomIp(): string {
+  return "10." + [...randomBytes(3)].join(".");
+}
+
+/**
+ * 새 체험 세션 하나로 상점 API를 부른다. 클라이언트마다 접속자 IP가 달라서
+ * 다른 테스트의 쓰기 요청이 속도 제한(A11)에 함께 세지지 않는다.
+ */
+export function shopClient(
+  app: INestApplication<App>,
+  session = randomUUID(),
+  ip = randomIp(),
+) {
   const server = app.getHttpServer();
   return {
     session,
+    ip,
     get: (path: string) =>
       request(server)
         .get("/api/shop/" + path)
-        .set("x-shop-session", session),
+        .set("x-shop-session", session)
+        .set("x-vercel-forwarded-for", ip),
     post: (path: string, body: object = {}) =>
       request(server)
         .post("/api/shop/" + path)
         .set("x-shop-session", session)
+        .set("x-vercel-forwarded-for", ip)
         .send(body),
   };
 }
