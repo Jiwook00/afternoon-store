@@ -20,7 +20,7 @@
     "build": "node scripts/workspaces.mjs build",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run check:secrets && npm run test",
-    "prepare": "husky",
+    "prepare": "node scripts/husky-install.mjs",
     "db:migrate": "node scripts/migrate.mjs"
   },
   "lint-staged": {
