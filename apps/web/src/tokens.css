@@ -1,0 +1,100 @@
+/* 오후상점 디자인 기본값
+   방향: 상점 틀은 조용하게(흰 바탕, 먹색 글자, 가는 선, 각진 모서리, 그림자 없음).
+         색과 개성은 브랜드 구역에 맡긴다. 정갈함과 물건 하나의 임팩트를 우선한다.
+   이 파일은 변수만 정의한다. 브랜드 범위는 data-brand를 단 요소 안에서 --brand-* 로 쓴다. */
+
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;600&family=Shippori+Mincho:wght@400;600&family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=IM+Fell+English:ital@0;1&display=swap");
+
+:root {
+  /* 상점 틀: 흰 종이와 먹 */
+  --paper: #fcfcfa;
+  --paper-alt: #f3f2ee; /* 띠·구획 바탕 */
+  --ink: #1c1c1a;
+  --ink-soft: #55534e;
+  --ink-faint: #8f8c85;
+  --line: #e4e2dc;
+  --line-strong: #c9c6bd;
+
+  /* 상태: 채도를 낮춰 틀을 해치지 않게 */
+  --ok: #3e6247;
+  --warn: #9a6a1c;
+  --danger: #a23a2c;
+  --cold: #2c6380; /* 냉장 */
+
+  /* 글꼴 */
+  --font-body:
+    "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", system-ui,
+    sans-serif;
+  --font-display: "Noto Serif KR", "AppleMyungjo", serif; /* 상점 제목: 명조 */
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: clamp(26px, 3.2vw, 34px);
+  --text-3xl: clamp(30px, 4.4vw, 46px);
+  --leading: 1.75; /* 본문은 넉넉하게 */
+  --leading-tight: 1.35;
+  --tracking-display: 0.04em; /* 명조 제목은 살짝 벌린다 */
+
+  /* 간격: 4px 단위, 큰 여백을 아끼지 않는다 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --space-7: 64px;
+  --space-8: 120px;
+  --gutter: 16px;
+  --page: 1200px;
+
+  /* 모서리와 그림자: 쓰지 않는 것이 기본 */
+  --radius: 0;
+  --radius-control: 2px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (min-width: 720px) {
+  :root {
+    --gutter: 40px;
+  }
+}
+
+/* 관리자: 같은 틀. 제목도 본문 글꼴로 */
+[data-surface="admin"] {
+  --font-display: var(--font-body);
+  --leading: 1.6;
+}
+
+/* ── 브랜드 세계 ─────────────────────────────────────────────────────
+   --brand-ground : 상품 사진·이미지 자리의 바탕색. 사진 촬영(생성) 바탕도 이 색에 맞춘다
+   --brand-ink    : 브랜드 구역의 글자·선
+   --brand-font   : 영문 브랜드명 글꼴. 브랜드마다 다르다 */
+[data-brand="uji-hours"] {
+  /* 교토 우지의 말차. 명조 영문, 옅은 말차 바탕 */
+  --brand-ground: #e3e5d1;
+  --brand-ink: #33472c;
+  --brand-font: "Shippori Mincho", "Noto Serif KR", serif;
+}
+[data-brand="le-blanc"] {
+  /* 프랑스 버터. 디돈 대문자, 버터색 바탕에 남색 */
+  --brand-ground: #f1e9d4;
+  --brand-ink: #1f3357;
+  --brand-font: "Bodoni Moda", "Noto Serif KR", serif;
+}
+[data-brand="ceylon-day"] {
+  /* 실론 홍차. 옛 활판 느낌, 마른 장미빛 바탕에 짙은 홍차색 */
+  --brand-ground: #ead6cb;
+  --brand-ink: #5a2a1c;
+  --brand-font: "IM Fell English", "Noto Serif KR", serif;
+}
+[data-brand="afternoon-bake"] {
+  /* 오후상점 자체 베이크. 크라프트지, 상점과 같은 명조 */
+  --brand-ground: #e4d6bd;
+  --brand-ink: #4a3421;
+  --brand-font: "Noto Serif KR", serif;
+}

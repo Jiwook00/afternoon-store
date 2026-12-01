@@ -1,0 +1,164 @@
+/* 상점 카드·세트 조각 (상점과 관리자 편성 미리보기가 같이 쓴다).
+   변수는 tokens.css, 상품 이미지 판은 pack.css. 좁은 화면 규칙은 shop.css 아래쪽에 있다. */
+
+.cold {
+  color: var(--cold);
+}
+.badge {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 5px;
+  border: 1px solid var(--ink);
+  font: 400 11px / 18px var(--font-body);
+  color: var(--ink);
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: middle;
+}
+/* 사진이 없을 때 첫 세트 상품들의 브랜드 바탕색 판을 나란히 둔다 */
+.panels {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.panels .art {
+  height: 100%;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* 오늘의 오후 한 상 */
+.sets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-5);
+}
+.set {
+  display: flex;
+  flex-direction: column;
+}
+.setArt {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--paper-alt);
+}
+.set h3 {
+  margin: var(--space-4) 0 var(--space-1);
+  font: 400 var(--text-xl) / 1.35 var(--font-display);
+  letter-spacing: 0.02em;
+}
+.setLine {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+.setItems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.setItems li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.setItems small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.setItems a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.setItems b {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.setItems b.out {
+  color: var(--ink-faint);
+}
+.setFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+/* 상품 카드 */
+.cards {
+  --cols: 4;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--space-6) var(--space-4);
+}
+.cards.cols3 {
+  --cols: 3;
+}
+.cards.cols2 {
+  --cols: 2;
+}
+.card {
+  display: block;
+}
+.card .art {
+  aspect-ratio: 1;
+}
+.cardBrand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.card h3 {
+  margin: 2px 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.card:hover h3 {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.blurb {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.price {
+  display: block;
+  margin-top: var(--space-2);
+  font-weight: 600;
+}
+.meta {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.soldout .art {
+  opacity: 0.5;
+}
+.soldout .price {
+  font-weight: 400;
+  color: var(--ink-faint);
+}
