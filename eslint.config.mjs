@@ -57,4 +57,27 @@ export default defineConfig(
     files: ["apps/web/src/**"],
     languageOptions: { globals: { ...globals.browser } },
   },
+  {
+    // 상점 화면 JS는 아직 타입이 없다. 타입 정보에 기대는 규칙은
+    // 모든 값이 any로 보여 의미가 없고 1,400건이 넘게 쏟아지므로 이 파일들에서만 끈다.
+    // 빠진 await(no-floating-promises)·핸들러에 연결한 Promise(no-misused-promises)·==는
+    // 그대로 검사한다. JSDoc 타입을 붙이는 대로 이 블록에서 파일을 뺀다.
+    files: ["apps/web/src/shop.js"],
+    languageOptions: { globals: { TossPayments: "readonly" } },
+    rules: {
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
+      "@typescript-eslint/restrict-plus-operands": "off",
+      "@typescript-eslint/no-confusing-void-expression": "off",
+      "@typescript-eslint/no-unnecessary-boolean-literal-compare": "off",
+    },
+  },
+  {
+    // node:test의 test()는 등록만 하면 된다. 반환된 Promise를 기다릴 필요가 없다.
+    files: ["apps/web/test/**"],
+    rules: { "@typescript-eslint/no-floating-promises": "off" },
+  },
 );
