@@ -1,4 +1,5 @@
 // @ts-check
+import { resolve } from "node:path";
 import { defineConfig, loadEnv } from "vite";
 import { shareMeta } from "./plugins/share-meta.js";
 
@@ -10,6 +11,14 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, "VITE_");
   return {
     plugins: [shareMeta(env.VITE_PUBLIC_SITE_URL)],
+    build: {
+      rolldownOptions: {
+        input: {
+          index: resolve(import.meta.dirname, "index.html"),
+          admin: resolve(import.meta.dirname, "admin.html"),
+        },
+      },
+    },
     server: { proxy },
     preview: { proxy },
   };
