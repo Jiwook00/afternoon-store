@@ -46,8 +46,8 @@ export function randomIp(): string {
  */
 export function shopClient(
   app: INestApplication<App>,
-  session = randomUUID(),
-  ip = randomIp(),
+  session: string = randomUUID(),
+  ip: string = randomIp(),
 ) {
   const server = app.getHttpServer();
   return {
