@@ -15,10 +15,15 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-export async function startApp(): Promise<TestApp> {
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
-  }).compile();
+type Builder = ReturnType<typeof Test.createTestingModule>;
+
+/** `override`로 공급자를 바꿀 수 있다(토스 주소·대기 시간 등) */
+export async function startApp(
+  override?: (builder: Builder) => void,
+): Promise<TestApp> {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  override?.(builder);
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   configureApp(app);
   await app.init();

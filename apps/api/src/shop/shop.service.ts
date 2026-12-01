@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -14,6 +16,11 @@ import {
   snapshot,
   type LedgerSnapshot,
 } from "../ledger/ledger";
+import {
+  TOSS_CONFIG,
+  type TossConfig,
+  widgetKeys,
+} from "../payments/toss/toss.config";
 import { orderQuote, skus, type ReceiptItem } from "./catalog";
 import { parseOrderInput } from "./order-input";
 import { ensureSamples } from "./samples";
@@ -32,6 +39,13 @@ const TRANSITIONS: Record<Exclude<OrderAction, "cancel">, [string, string]> = {
 
 /** 토스 테스트 결제는 가상 환불·승인 복구 없이 배송 작업만 한다 */
 const TOSS_ACTIONS: OrderAction[] = ["pack", "ship", "deliver"];
+
+/** 토스 결제창을 여는 데 필요한 값. client는 공개 가능한 클라이언트 키다 */
+export interface TossOrder {
+  id: string;
+  client: string;
+  amount: number;
+}
 
 interface LockedOrder {
   stage: string;
@@ -73,7 +87,10 @@ interface MerchRow {
 
 @Injectable()
 export class ShopService {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    @Inject(TOSS_CONFIG) private readonly toss: TossConfig,
+  ) {}
 
   /** 상점 화면이 읽는 상태. 처음 연 세션이면 샘플 주문부터 만든다 */
   async view(session: string, withOrders: boolean): Promise<ShopView> {
@@ -111,7 +128,10 @@ export class ShopService {
    * 가상 결제 주문. 금액은 서버가 catalog로 다시 계산하고, 재고 차감·주문·장부를 한 트랜잭션에 쓴다.
    * 같은 주문번호를 같은 내용으로 다시 보내면 같은 id를 돌려준다(화면 재시도). 내용이 다르면 409.
    */
-  async createOrder(session: string, body: unknown): Promise<{ id: string }> {
+  async createOrder(
+    session: string,
+    body: unknown,
+  ): Promise<{ id: string } | TossOrder> {
     const input = parseOrderInput(body);
     await ensureSamples(this.db, session);
     const receipt = {
@@ -121,6 +141,8 @@ export class ShopService {
       simulateFailure: input.simulateFailure,
       giftBag: input.giftBag,
     };
+    if (input.method === "toss")
+      return this.createTossOrder(session, input.amount, receipt);
     return this.db.transaction(async (tx) => {
       const inserted = await tx.query(
         "INSERT INTO payments VALUES($1,$2,'shop',false) ON CONFLICT DO NOTHING",
@@ -155,6 +177,34 @@ export class ShopService {
       await initialApproval(tx, input.id, input.simulateFailure);
       return { id: input.id };
     });
+  }
+
+  /**
+   * 토스 결제 시도를 준비한다. 재고는 아직 건드리지 않고, 결제창 복귀 후 승인 직전에 확보한다.
+   * 화면이 본 금액이 서버 금액과 다르면 409(가격이 바뀐 사이 결제창을 열지 않게).
+   */
+  private async createTossOrder(
+    session: string,
+    amount: unknown,
+    receipt: { total: number } & Record<string, unknown>,
+  ): Promise<TossOrder> {
+    const { client } = widgetKeys(this.toss);
+    if (amount !== receipt.total)
+      throw new ConflictException(
+        "주문 금액이 변경되었습니다. 주문서를 다시 열어 주세요.",
+      );
+    const id = randomUUID();
+    await this.db.transaction(async (tx) => {
+      await tx.query("INSERT INTO payments VALUES($1,$2,'shop-toss',false)", [
+        id,
+        receipt.total,
+      ]);
+      await tx.query(
+        "INSERT INTO shop_toss(id,session,receipt) VALUES($1,$2,$3)",
+        [id, session, { ...receipt, method: "toss" }],
+      );
+    });
+    return { id, client, amount: receipt.total };
   }
 
   /**
