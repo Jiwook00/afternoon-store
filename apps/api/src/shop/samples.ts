@@ -42,7 +42,7 @@ export async function ensureSamples(db: Db, session: string): Promise<void> {
   if (seeded.rowCount) return;
   await db.transaction(async (tx) => {
     const inserted = await tx.query(
-      "INSERT INTO shop_seeded VALUES($1) ON CONFLICT DO NOTHING",
+      "INSERT INTO shop_seeded(session) VALUES($1) ON CONFLICT DO NOTHING",
       [session],
     );
     if (!inserted.rowCount) return;

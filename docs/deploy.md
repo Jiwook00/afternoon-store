@@ -10,10 +10,10 @@
 | DB        | Supabase Free, 서울 `ap-northeast-2`, PostgreSQL 17.12. 함수는 트랜잭션 풀러(6543), 마이그레이션은 세션 풀러(5432) |
 | 플랜      | Vercel Hobby, Supabase Free (0원)                                                                                  |
 
-- 함수 환경 변수(Production): `DATABASE_URL`(트랜잭션 풀러), `DATABASE_CA_CERT`(Supabase CA, 인증서 검증 TLS)
+- 함수 환경 변수(Production): `DATABASE_URL`(트랜잭션 풀러), `DATABASE_CA_CERT`(Supabase CA, 인증서 검증 TLS), `CRON_SECRET`(정리 크론 호출 권한. 없으면 정리 경로는 503)
 - Supabase Data API는 끔. 모든 테이블은 RLS 켜짐·정책 없음(서버는 소유자로 붙는다)
 - Vercel 배포 보호: Standard(미리보기만 보호, 프로덕션 도메인은 공개)
-- 마이그레이션: `MIGRATION_DATABASE_URL`(세션 풀러)·`DATABASE_CA_CERT`를 주고 `npm run db:migrate`. 현재 `001_init.sql` 적용
+- 마이그레이션: `MIGRATION_DATABASE_URL`(세션 풀러)·`DATABASE_CA_CERT`를 주고 `npm run db:migrate`. `db/migrations`의 파일을 순서대로 적용한다. 새 코드를 배포하기 전에 먼저 적용한다(새 칸·새 테이블만 더하는 마이그레이션이라 배포 중인 코드에는 영향이 없다)
 
 ## 실측 (2026-12-02, `https://shop.dwook.co`)
 
@@ -36,3 +36,9 @@
 | 설치 단계 `husky: command not found` (web·api)                       | 루트 `prepare`가 husky를 바로 부름                                          | #7       |
 | api 빌드 `TS7016: Could not find a declaration file for module 'pg'` | api가 쓰는 타입(`@types/pg` 등)이 루트에만 있음                             | #7       |
 | 처음 빌드 `EBADENGINE`                                               | Vercel 프로젝트 기본 Node가 26. `engines`(22)와 맞게 프로젝트 설정을 22.x로 | 대시보드 |
+
+## 정리 크론
+
+- `apps/api/vercel.json`의 크론이 매일 19:00 UTC(한국 04:00 전후, Hobby는 ±59분)에 `GET /api/internal/cleanup`을 부른다. Vercel이 `CRON_SECRET` 환경 변수를 `Authorization: Bearer` 헤더로 붙인다
+- 7일 지난 체험 공간, 만료된 관리자 세션, 지난 열람 기록·속도 제한 카운터를 지운다. 이 호출이 매일 DB를 건드려 Supabase 무료 플랜의 휴면도 막는다(실제로 막는지는 제출 뒤 관찰한다)
+- 수동 확인: `curl -H "Authorization: Bearer $CRON_SECRET" https://<api 주소>/api/internal/cleanup` → 지운 개수 JSON. 헤더가 없거나 틀리면 401
