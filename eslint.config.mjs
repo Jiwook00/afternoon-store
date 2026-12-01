@@ -57,14 +57,4 @@ export default defineConfig(
     files: ["apps/web/src/**"],
     languageOptions: { globals: { ...globals.browser } },
   },
-  {
-    // 예외: catalog는 아직 타입 없는 JS다. 타입 기반 규칙을 켜면 50건이 나온다.
-    // catalog에 타입을 붙이면 이 블록을 지운다.
-    files: ["packages/catalog/**"],
-    extends: [tseslint.configs.disableTypeChecked],
-    rules: {
-      // mergeMerch가 빈 배지를 지울 때 쓴다. 타입을 붙일 때 다시 본다
-      "@typescript-eslint/no-dynamic-delete": "off",
-    },
-  },
 );

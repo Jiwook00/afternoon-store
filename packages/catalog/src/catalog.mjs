@@ -3,13 +3,90 @@
 // - 편성(오후 한 상, 함께 곁들이면 좋은, 한 줄 소개, 배지, 진열 순서)은 기본값만 여기 두고,
 //   MD가 관리자에서 바꾼 값은 상점 세션별 shop_merch 테이블에 저장한다. 읽을 때 mergeMerch로 합친다.
 // 브랜드와 상품은 모두 가상이다. 실제 브랜드의 이름·문구·이미지를 쓰지 않는다.
+// 타입은 JSDoc으로 붙인다. 빌드 없이 브라우저와 Node가 같은 파일을 읽고, tsc(checkJs)가 검사한다.
+
+/**
+ * @typedef {object} Brand
+ * @property {string} id
+ * @property {string} name
+ * @property {string} reading 한글 읽기
+ * @property {string} category
+ * @property {string} origin
+ * @property {string} line 한 줄 소개
+ * @property {string} headline 브랜드관 첫 줄
+ * @property {string} story 두세 문장
+ * @property {[string, string][]} facts [이름, 값] 세 가지
+ * @property {string} source 원산지·제조 표시
+ * @property {string} keep 보관 안내
+ */
+
+/**
+ * @typedef {object} Variant
+ * @property {string} id
+ * @property {string} label
+ * @property {number} price 원
+ * @property {number} stock 체험 세션의 초기 재고
+ */
+
+/**
+ * @typedef {object} ProductBase
+ * @property {string} id
+ * @property {string} brand 브랜드 id
+ * @property {string} name
+ * @property {string} english
+ * @property {string} note
+ * @property {string} [guide] 옵션 고르는 법
+ * @property {"상온" | "냉장"} temp
+ * @property {boolean} gift 선물 포장 가능
+ * @property {string} storage
+ * @property {string} shelf
+ */
+
+/** @typedef {ProductBase & { variants: [string, string, number, number][] }} ProductSource */
+/** @typedef {ProductBase & { group: string, variants: Variant[] }} Product */
+
+/**
+ * @typedef {object} QuoteLine
+ * @property {Pick<Variant, "price">} variant
+ * @property {number} qty
+ */
+
+/**
+ * @typedef {object} Quote
+ * @property {number} subtotal
+ * @property {number} fee 배송비
+ * @property {number} total
+ */
+
+/** @typedef {"sets" | "pairs" | "blurbs" | "badges" | "order"} MerchKind */
+
+/**
+ * @typedef {object} MerchSet
+ * @property {string} id
+ * @property {string} title
+ * @property {string} line
+ * @property {string[]} items SKU 키(상품 id/옵션 id) 2~4개
+ */
+
+/**
+ * @typedef {object} Merch
+ * @property {MerchSet[]} sets
+ * @property {Record<string, string[]>} pairs
+ * @property {Record<string, string>} blurbs
+ * @property {Record<string, string>} badges
+ * @property {string[]} order
+ */
+
+/** @typedef {MerchSet[] | string[] | string} MerchValue */
+/** @typedef {{ kind: string, key: string, value: unknown }} MerchRow */
 
 export const shopName = { name: "오후상점", english: "Afternoon Store" };
 export const shipping = { threshold: 35000, fee: 3000 };
 
 // 브랜드관(29CM 브랜드 페이지처럼 들어가면 그 브랜드의 느낌이 나는 곳)에 쓰는 문구.
 // headline: 브랜드관 첫 줄, story: 두세 문장, facts: 숫자·사실 세 가지(산지·방식·보관처럼 고객이 고르는 근거).
-// 색·글꼴은 tokens.css의 [data-brand], 이미지 자리는 docs/17_이미지_명세.md.
+// 색·글꼴은 tokens.css의 [data-brand], 이미지 경로는 아래 imagePath.
+/** @type {Brand[]} */
 export const brands = [
   {
     id: "uji-hours",
@@ -85,7 +162,8 @@ export const brands = [
   },
 ];
 
-// 이미지 경로 규칙(docs/17). 파일이 아직 없으면 화면은 브랜드 바탕색 판으로 대신 보여 준다.
+// 이미지 경로 규칙. 파일이 아직 없으면 화면은 브랜드 바탕색 판으로 대신 보여 준다.
+/** @type {Record<"product" | "brand" | "set", (id: string) => string>} */
 export const imagePath = {
   product: (id) => "/img/products/" + id + ".jpg",
   brand: (id) => "/img/brands/" + id + ".jpg",
@@ -94,7 +172,8 @@ export const imagePath = {
 
 // variants: [옵션 id, 표시 이름, 가격, 초기 재고]
 // 초기 재고에 품절(얼 그레이 20개 0)과 품절 임박(말차 휘낭시에 2)을 하나씩 둔다. 관리자에 할 일이 생기게 하려는 값이다.
-export const products = [
+/** @type {Product[]} */
+export const products = /** @satisfies {ProductSource[]} */ ([
   {
     id: "matcha-financier",
     brand: "uji-hours",
@@ -215,9 +294,9 @@ export const products = [
     shelf: "제조일로부터 12개월",
     variants: [["small", "한 병", 8500, 8]],
   },
-].map((product) => ({
+]).map((product) => ({
   ...product,
-  // 기존 화면 호환: 필터와 카드 위 작은 글씨는 group을 쓴다. 브랜드 이름으로 둔다.
+  // 필터와 카드 위 작은 글씨는 group을 쓴다. 브랜드 이름으로 둔다.
   group: brandOf(product).name,
   variants: product.variants.map(([id, label, price, stock]) => ({
     id,
@@ -227,13 +306,29 @@ export const products = [
   })),
 }));
 
+/**
+ * 상품 데이터가 없는 브랜드를 가리키면 불러오는 순간 실패한다.
+ * @param {Pick<ProductBase, "brand">} product
+ * @returns {Brand}
+ */
 function brandOf(product) {
-  return brands.find((b) => b.id === product.brand);
+  const found = brands.find((b) => b.id === product.brand);
+  if (!found) throw new Error("브랜드가 없다: " + product.brand);
+  return found;
 }
+/**
+ * @param {string} id
+ * @returns {Brand | undefined}
+ */
 export function brand(id) {
   return brands.find((b) => b.id === id);
 }
 
+/**
+ * 주문 금액. 서버는 화면이 보낸 금액을 믿지 않고 이 함수로 다시 계산한다.
+ * @param {QuoteLine[]} lines
+ * @returns {Quote}
+ */
 export function quote(lines) {
   const subtotal = lines.reduce(
     (sum, line) => sum + line.variant.price * line.qty,
@@ -251,9 +346,12 @@ export function quote(lines) {
 //   blurbs key 상품 id     value 한 줄 소개 문자열(1~50자)
 //   badges key 상품 id     value badgeOptions 중 하나, 또는 ""(배지 없음)
 //   order  key "all"       value [상품 id] 진열 순서(빠진 상품은 기본 순서대로 뒤에 붙인다)
+/** @type {MerchKind[]} */
 export const merchKinds = ["sets", "pairs", "blurbs", "badges", "order"];
+/** @type {string[]} */
 export const badgeOptions = ["신상품", "선물 추천", "한정"];
 
+/** @type {Merch} */
 export const merchDefaults = {
   sets: [
     {
@@ -320,46 +418,89 @@ const productIds = new Set(products.map((p) => p.id));
 const skuKeys = new Set(
   products.flatMap((p) => p.variants.map((v) => p.id + "/" + v.id)),
 );
+/**
+ * @param {unknown} id
+ * @returns {id is string}
+ */
+const isProductId = (id) => typeof id === "string" && productIds.has(id);
+/**
+ * @param {unknown} key
+ * @returns {key is string}
+ */
+const isSkuKey = (key) => typeof key === "string" && skuKeys.has(key);
+/**
+ * @param {unknown} value
+ * @param {number} max
+ */
 const text = (value, max) =>
   typeof value === "string" &&
   value.trim().length > 0 &&
   value.trim().length <= max
     ? value.trim()
     : undefined;
+/** @param {unknown[]} list */
 const unique = (list) => new Set(list).size === list.length;
+/**
+ * 객체가 아니면 undefined(`value?.name`과 같다)
+ * @param {unknown} value
+ * @param {string} name
+ * @returns {unknown}
+ */
+const field = (value, name) =>
+  typeof value === "object" && value !== null
+    ? /** @type {Record<string, unknown>} */ (value)[name]
+    : undefined;
+
+/**
+ * @param {unknown} set
+ * @returns {MerchSet | undefined}
+ */
+function cleanSet(set) {
+  const id = field(set, "id");
+  const title = text(field(set, "title"), 30);
+  const line = text(field(set, "line"), 60);
+  const items = field(set, "items");
+  if (
+    !title ||
+    !line ||
+    typeof id !== "string" ||
+    !/^[a-z0-9-]{1,40}$/.test(id) ||
+    !Array.isArray(items) ||
+    items.length < 2 ||
+    items.length > 4 ||
+    !unique(items) ||
+    !items.every(isSkuKey)
+  )
+    return;
+  return { id, title, line, items: [...items] };
+}
 
 // 편성 값 하나를 검사해 정리한 값을 돌려준다. 맞지 않으면 undefined.
-// 읽을 때는 오래된 행(삭제된 상품 등)이 상점을 깨지 않게 걸러내고, S4의 쓰기 API는 같은 함수로 입력을 거절한다.
+// 읽을 때는 오래된 행(삭제된 상품 등)이 상점을 깨지 않게 걸러내고, 편성 쓰기 API는 같은 함수로 입력을 거절한다.
+/**
+ * @param {string} kind
+ * @param {string} key
+ * @param {unknown} value
+ * @returns {MerchValue | undefined}
+ */
 export function cleanMerch(kind, key, value) {
   if (kind === "sets") {
     if (key !== "all" || !Array.isArray(value)) return;
     if (value.length < 1 || value.length > 3) return;
-    const sets = value.map((set) => {
-      const title = text(set?.title, 30);
-      const line = text(set?.line, 60);
-      const items = set?.items;
-      if (
-        !title ||
-        !line ||
-        typeof set.id !== "string" ||
-        !/^[a-z0-9-]{1,40}$/.test(set.id) ||
-        !Array.isArray(items) ||
-        items.length < 2 ||
-        items.length > 4 ||
-        !unique(items) ||
-        !items.every((sku) => skuKeys.has(sku))
-      )
-        return;
-      return { id: set.id, title, line, items: [...items] };
-    });
-    if (sets.includes(undefined) || !unique(sets.map((s) => s.id))) return;
+    /** @type {MerchSet[]} */
+    const sets = [];
+    for (const set of /** @type {unknown[]} */ (value)) {
+      const clean = cleanSet(set);
+      if (!clean) return;
+      sets.push(clean);
+    }
+    if (!unique(sets.map((s) => s.id))) return;
     return sets;
   }
   if (kind === "order") {
     if (key !== "all" || !Array.isArray(value)) return;
-    const listed = value.filter(
-      (id, i) => productIds.has(id) && value.indexOf(id) === i,
-    );
+    const ids = /** @type {unknown[]} */ (value).filter(isProductId);
+    const listed = ids.filter((id, i) => ids.indexOf(id) === i);
     return [
       ...listed,
       ...merchDefaults.order.filter((id) => !listed.includes(id)),
@@ -367,44 +508,64 @@ export function cleanMerch(kind, key, value) {
   }
   if (!productIds.has(key)) return;
   if (kind === "pairs") {
+    if (!Array.isArray(value)) return;
+    const ids = /** @type {unknown[]} */ (value).filter(isProductId);
     if (
-      !Array.isArray(value) ||
-      value.length > 3 ||
-      !unique(value) ||
-      !value.every((id) => productIds.has(id) && id !== key)
+      ids.length !== value.length ||
+      ids.length > 3 ||
+      !unique(ids) ||
+      ids.includes(key)
     )
       return;
-    return [...value];
+    return ids;
   }
   if (kind === "blurbs") return text(value, 50);
   if (kind === "badges")
-    return value === "" || badgeOptions.includes(value) ? value : undefined;
+    return typeof value === "string" &&
+      (value === "" || badgeOptions.includes(value))
+      ? value
+      : undefined;
 }
 
 // 기본 편성 위에 저장된 편성 행을 덮어쓴다. rows: [{ kind, key, value }]
+/**
+ * @param {MerchRow[]} [rows]
+ * @returns {Merch}
+ */
 export function mergeMerch(rows = []) {
   const merged = structuredClone(merchDefaults);
   for (const { kind, key, value } of rows) {
     const clean = cleanMerch(kind, key, value);
     if (clean === undefined) continue;
-    if (kind === "sets" || kind === "order") merged[kind] = clean;
-    else merged[kind][key] = clean;
+    if (kind === "sets") merged.sets = /** @type {MerchSet[]} */ (clean);
+    else if (kind === "order") merged.order = /** @type {string[]} */ (clean);
+    else if (kind === "pairs")
+      merged.pairs[key] = /** @type {string[]} */ (clean);
+    else if (kind === "blurbs")
+      merged.blurbs[key] = /** @type {string} */ (clean);
+    else if (kind === "badges")
+      merged.badges[key] = /** @type {string} */ (clean);
   }
-  for (const id of Object.keys(merged.badges))
-    if (!merged.badges[id]) delete merged.badges[id];
+  // 빈 배지("")는 "기본 배지를 뗐다"는 뜻이다. 합친 결과에서는 키를 뺀다
+  merged.badges = Object.fromEntries(
+    Object.entries(merged.badges).filter(([, badge]) => badge),
+  );
   return merged;
 }
 
 // ── 샘플 주문서 ──────────────────────────────────────────────────────────
+/** @type {string[]} */
 export const addresses = [
   "샘플 집 · 오후길 1, 101호",
   "샘플 사무실 · 오후길 2, 202호",
 ];
+/** @type {string[]} */
 export const deliveryNotes = ["문 앞에 놓아 주세요", "경비실에 맡겨 주세요"];
 
 // ── 상품 이미지 자리 ─────────────────────────────────────────────────────
 // 브랜드 바탕색 판 위에 상품 사진을 얹는다. 사진이 아직 없으면(404) 사진을 숨기고,
 // 판에 브랜드명과 상품명만 조용히 남긴다(가짜 포장 그림을 그리지 않는다). 스타일은 pack.css.
+/** @param {Product} p */
 export function art(p) {
   const b = brandOf(p);
   return `<div class="art" data-brand="${b.id}" data-product="${p.id}"><span class="art-label" aria-hidden="true"><span class="art-brand">${b.name}</span><span class="art-name">${p.english}</span></span><img src="${imagePath.product(p.id)}" alt="${p.name}" loading="lazy" onerror="this.remove()"></div>`;
