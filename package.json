@@ -9,7 +9,8 @@
   },
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "e2e"
   ],
   "scripts": {
     "format": "prettier --write .",
@@ -18,6 +19,7 @@
     "typecheck": "tsc -p tsconfig.json && node scripts/workspaces.mjs typecheck",
     "test": "node scripts/workspaces.mjs test",
     "build": "node scripts/workspaces.mjs build",
+    "e2e": "npm run e2e -w @afternoon/e2e",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run check:secrets && npm run test",
     "prepare": "node scripts/husky-install.mjs",

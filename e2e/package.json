@@ -1,0 +1,14 @@
+{
+  "name": "@afternoon/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "오후상점 브라우저 테스트 (Playwright, 1280px·390px)",
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}
