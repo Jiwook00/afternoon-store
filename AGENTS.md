@@ -50,7 +50,7 @@ AI가 코드를 많이 쓴다. 그래서 질문을 바꾼다. "이 코드가 맞
 테스트는 실제 PostgreSQL이 필요하다. 로컬은 컨테이너 하나를 띄우고 `DATABASE_URL`을 준다.
 
 ```sh
-docker run -d --name afternoon-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=afternoon_test -p 55432:5432 postgres:15
+docker run -d --name afternoon-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=afternoon_test -p 55432:5432 postgres:17
 export DATABASE_URL=postgres://postgres:postgres@localhost:55432/afternoon_test
 npm run db:migrate && npm run check
 ```
