@@ -1,0 +1,1255 @@
+/* 오후상점 상점 화면. 변수는 tokens.css, 상품 이미지 자리(바탕색 판)는 pack.css.
+   틀은 조용하게: 흰 종이, 먹색, 명조 제목, 가는 선, 각진 모서리, 그림자 없음.
+   색과 개성은 data-brand 구역에만 쓴다. 요소 기본 규칙은 body.shop 아래로 범위를 좁힌다. */
+
+:where(.shop) *,
+:where(.shop) *::before,
+:where(.shop) *::after {
+  box-sizing: border-box;
+}
+body.shop {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 var(--text-md) / var(--leading) var(--font-body);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+:where(.shop) a {
+  color: inherit;
+  text-decoration: none;
+}
+:where(.shop) :where(button, select, input) {
+  font: inherit;
+  color: inherit;
+}
+:where(.shop) button {
+  cursor: pointer;
+}
+:where(.shop) button:disabled {
+  cursor: default;
+}
+:where(.shop) :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+:where(.shop) main:focus {
+  outline: none;
+}
+:where(.shop) select {
+  appearance: none;
+  width: 100%;
+  padding: 10px 36px 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231c1c1a'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  font-size: var(--text-sm);
+}
+:where(.shop) input[type="checkbox"] {
+  accent-color: var(--ink);
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+}
+
+.wrap {
+  width: min(var(--page), 100% - var(--gutter) * 2);
+  margin-inline: auto;
+}
+.wrap.narrow {
+  width: min(760px, 100% - var(--gutter) * 2);
+}
+.warn {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+.empty {
+  color: var(--ink-soft);
+}
+.feedback {
+  min-height: 1.6em;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+.feedback a,
+.adminLink a {
+  color: var(--ink);
+  border-bottom: 1px solid currentColor;
+}
+.hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.more {
+  display: inline-block;
+  font-size: var(--text-sm);
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 1px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.more::after {
+  content: " ›";
+}
+.more:hover {
+  color: var(--ink);
+}
+.back {
+  display: inline-block;
+  margin-top: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+/* 버튼: 각진 먹색 판 하나와 테두리 버튼 하나. 둥근 알약·그림자 없음 */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 28px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.button.primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+.button.small {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: var(--text-xs);
+}
+.button.block {
+  display: flex;
+  width: 100%;
+}
+.button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.button.primary:hover:not(:disabled) {
+  background: #000;
+}
+.button:disabled {
+  opacity: 0.35;
+}
+.textLink {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.textLink:hover:not(:disabled) {
+  color: var(--ink);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* ── 고지와 머리 ───────────────────────────────────────────────── */
+.notice {
+  background: var(--ink);
+  color: var(--paper);
+  text-align: center;
+  font-size: var(--text-xs);
+  padding: 6px var(--gutter);
+  letter-spacing: 0.02em;
+}
+.shopHead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.shopHead .wrap {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-6);
+  height: 72px;
+}
+.wordmark {
+  font: 400 22px / 1 var(--font-display);
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.menu,
+.utility {
+  display: flex;
+  gap: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.menu a,
+.utility a {
+  padding: 4px 0;
+  border-bottom: 1px solid transparent;
+}
+.menu a:hover,
+.utility a:hover {
+  color: var(--ink);
+}
+.menu a[aria-current],
+.utility a[aria-current] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+#count {
+  margin-left: 2px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ── 홈 ────────────────────────────────────────────────────────── */
+.intro {
+  margin-block: 0;
+  padding: var(--space-4) 0;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+.hero {
+  position: relative;
+}
+.heroVisual {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100vh - 170px);
+  min-height: 440px;
+  overflow: hidden;
+  background: var(--paper-alt);
+}
+.heroText {
+  position: absolute;
+  left: max(var(--gutter), (100% - var(--page)) / 2);
+  bottom: var(--gutter);
+  max-width: 440px;
+  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-5);
+  background: var(--paper);
+}
+/* 사진(H1)은 왼쪽 아래를 비워 두고 찍는다. 넓은 화면에서는 그 자리에 글을 바로 얹는다 */
+@media (min-width: 761px) {
+  .hero:has(.photo) .heroText {
+    background: none;
+    padding-left: 0;
+  }
+}
+.eyebrow {
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+}
+.heroText h1 {
+  margin: var(--space-2) 0 var(--space-2);
+  font: 400 var(--text-3xl) / var(--leading-tight) var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+.heroText p {
+  margin: 0 0 var(--space-4);
+  color: var(--ink-soft);
+}
+
+.section {
+  padding-top: var(--space-7);
+  scroll-margin-top: 88px;
+}
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--ink);
+}
+.sectionHead h2 {
+  margin: 0;
+  font: 400 var(--text-2xl) / var(--leading-tight) var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+.sectionHead p {
+  flex: 1;
+  min-width: 240px;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+/* 브랜드 진입 4칸 */
+.brands {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.brandTile {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-4);
+  aspect-ratio: 3 / 4;
+  padding: var(--space-5);
+  background: var(--brand-ground);
+  color: var(--brand-ink);
+}
+.brandTile b {
+  font: 400 clamp(26px, 2.6vw, 34px) / 1.1 var(--brand-font);
+}
+[data-brand="le-blanc"].brandTile b {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: clamp(20px, 2vw, 26px);
+}
+.brandTile small {
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+.brandTile:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+.brands.compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.brands.compact .brandTile {
+  aspect-ratio: 16 / 9;
+}
+
+/* 목록 화면(선물, 전체 상품) */
+.pageTitle {
+  margin: var(--space-6) 0 var(--space-5);
+  font: 400 var(--text-2xl) / var(--leading-tight) var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+.back + .pageTitle {
+  margin-top: var(--space-3);
+}
+.pageTitle small {
+  margin-left: var(--space-2);
+  font: 400 var(--text-sm) var(--font-body);
+  letter-spacing: 0;
+  color: var(--ink-faint);
+}
+.pageLead {
+  margin: calc(var(--space-3) * -1) 0 var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+/* ── 브랜드관: 머리 → 왼쪽 브랜드 세계, 오른쪽 상품 ─────────────── */
+.brandBanner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  max-height: 56vh;
+  min-height: 300px;
+  overflow: hidden;
+  background: var(--brand-ground);
+  color: var(--brand-ink);
+}
+/* 사진이 없을 때만 보이는 브랜드명. 사진이 들어오면 사진이 위를 덮는다 */
+.bannerLabel {
+  position: absolute;
+  left: max(var(--gutter), (100% - var(--page)) / 2);
+  bottom: var(--space-6);
+  display: grid;
+  gap: var(--space-3);
+}
+.bannerLabel b {
+  font: 400 clamp(52px, 8vw, 112px) / 1.2 var(--brand-font);
+}
+[data-brand="le-blanc"] .bannerLabel b {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: clamp(40px, 6.4vw, 84px);
+}
+.bannerLabel span {
+  font-size: var(--text-sm);
+  letter-spacing: 0.06em;
+}
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.crumbs > * + *::before {
+  content: "/";
+  margin-right: var(--space-2);
+  color: var(--line-strong);
+}
+.crumbs a:hover {
+  color: var(--ink);
+}
+.brandPage {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: var(--space-7);
+  align-items: start;
+  padding-top: var(--space-4);
+}
+.brandWorld {
+  position: sticky;
+  top: 96px;
+}
+.brandName {
+  margin: 0;
+  font: 400 26px / 1.1 var(--brand-font);
+  color: var(--brand-ink);
+}
+[data-brand="le-blanc"] .brandName,
+[data-brand="le-blanc"] .detailBrand {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 18px;
+}
+.reading {
+  margin: var(--space-2) 0 var(--space-5);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.brandWorld h1 {
+  margin: 0 0 var(--space-4);
+  font: 400 var(--text-3xl) / var(--leading-tight) var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+.story {
+  margin: 0 0 var(--space-5);
+  color: var(--ink-soft);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  border-top: 1px solid var(--brand-ink);
+}
+.facts div {
+  padding: var(--space-3) 0;
+}
+.facts dt {
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.facts dd {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+}
+.goodsCount {
+  margin: 0 0 var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+
+/* 브랜드 특성 장치 */
+.device {
+  display: block;
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  background: var(--brand-ground);
+  color: var(--brand-ink);
+  font-size: var(--text-sm);
+}
+.device p {
+  margin: 0;
+}
+.deviceTitle {
+  margin-bottom: var(--space-4) !important;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+.device .more {
+  margin-top: var(--space-4);
+  color: inherit;
+}
+.chips,
+.tins {
+  display: flex;
+  gap: var(--space-5);
+}
+.chips span,
+.tins span {
+  display: grid;
+  gap: 2px;
+  font-size: var(--text-xs);
+}
+.chips i {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-1);
+}
+.chips small {
+  opacity: 0.7;
+}
+.tins i {
+  display: block;
+  width: 36px;
+  height: 46px;
+  margin-bottom: var(--space-1);
+}
+.seal,
+.device.link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.stamp {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 92px;
+  height: 92px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  text-align: center;
+  font-family: var(--brand-font);
+}
+.stamp b {
+  font-size: 19px;
+  font-weight: 400;
+}
+.stamp small {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.mini {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  background: var(--brand-ground);
+  color: var(--brand-ink);
+  outline: 1px solid var(--line-strong);
+  font: 400 12px / 1 var(--brand-font);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.device.link:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── 상품 상세 ─────────────────────────────────────────────────── */
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: var(--space-7);
+  align-items: start;
+}
+.detailArt {
+  position: sticky;
+  top: 96px;
+}
+.detailArt .art {
+  aspect-ratio: 1;
+}
+.detailBrand {
+  font: 400 22px / 1.1 var(--brand-font);
+  color: var(--brand-ink);
+}
+.detailBrand:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.detailInfo h1 {
+  margin: var(--space-3) 0 var(--space-1);
+  font: 400 var(--text-2xl) / var(--leading-tight) var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+.english {
+  margin: 0;
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.detailPrice {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+.note {
+  margin: var(--space-4) 0 var(--space-5);
+  color: var(--ink-soft);
+}
+.options {
+  display: grid;
+  border-top: 1px solid var(--ink);
+}
+.options button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+.options button span {
+  flex: 1;
+}
+.options button i {
+  width: 20px;
+  height: 20px;
+}
+.options button small {
+  font-size: var(--text-xs);
+  color: var(--warn);
+}
+.options button b {
+  font-weight: 500;
+}
+.options button[aria-checked="true"] {
+  background: var(--paper-alt);
+  box-shadow: inset 2px 0 0 var(--ink);
+}
+.options button[aria-checked="true"] span {
+  font-weight: 600;
+}
+.options button:disabled {
+  color: var(--ink-faint);
+}
+.options button:disabled small {
+  color: var(--ink-faint);
+}
+.options button:disabled i {
+  opacity: 0.4;
+}
+.guide {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--brand-ground);
+  color: var(--brand-ink);
+  font-size: var(--text-sm);
+}
+.stock {
+  min-height: 1.5em;
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-xs);
+  color: var(--warn);
+}
+.buy {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-2);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.buy .button {
+  grid-column: 1 / -1;
+}
+.total {
+  margin: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+.total b {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--ink);
+}
+.step {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+}
+.step button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  font-size: 16px;
+}
+.step button:disabled {
+  color: var(--line-strong);
+}
+.step b {
+  min-width: 32px;
+  text-align: center;
+  font-weight: 500;
+}
+.specs {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  margin: var(--space-5) 0 0;
+  border-top: 1px solid var(--ink);
+  font-size: var(--text-sm);
+}
+.specs dt,
+.specs dd {
+  margin: 0;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.specs dt {
+  color: var(--ink-faint);
+}
+.specs.tight {
+  margin-top: 0;
+  border-top: 0;
+}
+.pairs .sectionHead {
+  border-bottom-color: var(--line);
+}
+.brandBand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-7);
+  padding: var(--space-6) var(--space-5);
+  background: var(--brand-ground);
+  color: var(--brand-ink);
+}
+.brandBand b {
+  font: 400 28px / 1.1 var(--brand-font);
+}
+[data-brand="le-blanc"].brandBand b {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 20px;
+}
+.brandBand span:not(.more) {
+  flex: 1;
+  font-family: var(--font-display);
+}
+.brandBand .more {
+  color: inherit;
+}
+
+/* ── 장바구니·주문서 ───────────────────────────────────────────── */
+.basket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-7);
+  align-items: start;
+}
+.summary {
+  position: sticky;
+  top: 96px;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.summary h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+.lineItem {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.thumb .art {
+  aspect-ratio: 1;
+}
+.lineItem .cardBrand {
+  display: block;
+  margin-top: 0;
+}
+.lineName {
+  display: block;
+  font-weight: 500;
+}
+.lineName:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lineItem select {
+  max-width: 260px;
+  margin-top: var(--space-2);
+}
+.lineFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.lineFoot b {
+  font-weight: 600;
+}
+.lineItem .warn {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+}
+.coldNote,
+.packLine {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+.coldNote {
+  padding: var(--space-3) var(--space-4);
+  background: var(--paper-alt);
+}
+.coldNote .cold,
+.packLine .cold {
+  flex: none;
+  font-weight: 600;
+}
+.freeShip b {
+  display: block;
+  font-weight: 500;
+}
+.freeShip small {
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.meter {
+  display: block;
+  height: 2px;
+  margin: var(--space-2) 0 var(--space-1);
+  background: var(--line);
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+.suggest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.suggest small {
+  grid-column: 1 / -1;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.suggest a {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.suggest a .art {
+  aspect-ratio: 1;
+}
+.suggest a b {
+  display: block;
+  font-weight: 500;
+}
+.amounts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: var(--space-2);
+  margin: var(--space-5) 0;
+  font-size: var(--text-sm);
+}
+.amounts dd {
+  margin: 0;
+  text-align: right;
+}
+.amounts .sum {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.summary .warn {
+  margin: var(--space-3) 0 0;
+}
+.payNote {
+  margin: var(--space-3) 0 var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.formBlock {
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--ink);
+}
+.formBlock + .formBlock {
+  border-top-color: var(--line);
+}
+.formBlock h2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.formBlock h2 small {
+  margin-left: var(--space-1);
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+.field {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-sm);
+}
+.field span {
+  color: var(--ink-soft);
+}
+.check {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.check small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.miniItems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.miniItems li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+}
+.miniItems li + li {
+  border-top: 1px solid var(--line);
+}
+.miniItems small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.miniItems b {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tossBox {
+  min-height: 320px;
+}
+
+/* ── 주문 완료·내역·상세 ───────────────────────────────────────── */
+.identifier {
+  margin: calc(var(--space-3) * -1) 0 var(--space-5);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+  overflow-wrap: anywhere;
+}
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  border-top: 2px solid var(--line);
+}
+.steps li {
+  margin-top: -2px;
+  padding-top: var(--space-2);
+  border-top: 2px solid transparent;
+  font-size: var(--text-sm);
+  color: var(--ink-faint);
+}
+.steps li.done {
+  border-top-color: var(--ink-soft);
+  color: var(--ink-soft);
+}
+.steps li.current {
+  border-top-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+.stageNote {
+  margin: 0 0 var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  background: var(--paper-alt);
+  font-size: var(--text-sm);
+}
+.orderGrid .amounts {
+  margin: 0;
+}
+.adminLink {
+  margin: var(--space-7) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.orderRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ink);
+}
+.orderRows a {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) auto 84px;
+  gap: var(--space-4);
+  align-items: baseline;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.orderRows time {
+  color: var(--ink-faint);
+  font-size: var(--text-xs);
+}
+.orderRows b {
+  text-align: right;
+  font-weight: 500;
+}
+.orderRows a:hover .orderName {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── 바닥 ──────────────────────────────────────────────────────── */
+.shopFoot {
+  margin-top: var(--space-8);
+  padding: var(--space-6) 0 var(--space-7);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.shopFoot .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3) var(--space-6);
+}
+.shopFoot .wordmark {
+  font-size: 16px;
+  color: var(--ink);
+}
+.shopFoot p {
+  flex: 1;
+  min-width: 240px;
+  margin: 0;
+}
+.shopFoot a:hover {
+  color: var(--ink);
+}
+
+/* ── 좁은 화면 ─────────────────────────────────────────────────── */
+@media (max-width: 960px) {
+  .cards {
+    --cols: 3;
+  }
+  .cards.cols2 {
+    --cols: 2;
+  }
+  .sets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .basket {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: var(--space-6);
+  }
+}
+@media (max-width: 760px) {
+  .shopHead .wrap {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "mark util" "menu menu";
+    gap: 6px var(--space-4);
+    height: auto;
+    padding-top: var(--space-3);
+  }
+  .wordmark {
+    grid-area: mark;
+  }
+  .utility {
+    grid-area: util;
+    gap: var(--space-4);
+  }
+  .menu {
+    grid-area: menu;
+    padding-bottom: 6px;
+  }
+  .section {
+    padding-top: var(--space-6);
+    scroll-margin-top: 100px;
+  }
+  /* 첫 화면: 글은 사진 아래에 둔다. 사진 위에 얹으면 사진에 따라 읽기 어려워진다 */
+  .heroVisual {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    max-height: none;
+  }
+  .heroText {
+    position: static;
+    max-width: none;
+    padding: var(--space-5) var(--gutter) 0;
+  }
+  .hero:has(.photo) .heroVisual {
+    aspect-ratio: 4 / 5;
+  }
+  .sets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .brands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .brandTile {
+    padding: var(--space-4);
+  }
+  .brands.compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .brands.compact .brandTile {
+    aspect-ratio: auto;
+    min-height: 120px;
+  }
+  .cards,
+  .cards.cols3 {
+    --cols: 2;
+    gap: var(--space-5) var(--space-3);
+  }
+  .pairs .cards {
+    --cols: 3;
+    gap: var(--space-3) var(--space-2);
+  }
+  .pairs .blurb,
+  .pairs .meta {
+    display: none;
+  }
+  .pairs .card h3 {
+    font-size: var(--text-sm);
+  }
+  .brandBanner {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+  }
+  .brandBanner:has(.photo) {
+    aspect-ratio: 4 / 5;
+    max-height: none;
+  }
+  .bannerLabel {
+    bottom: var(--space-5);
+  }
+  .brandPage,
+  .detail,
+  .basket {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .brandWorld,
+  .detailArt,
+  .summary {
+    position: static;
+  }
+  .facts {
+    gap: var(--space-2);
+  }
+  .device {
+    padding: var(--space-4);
+  }
+  /* 상세: 담기 줄이 화면 아래에 붙어 따라온다 */
+  .buy {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    margin-inline: calc(var(--gutter) * -1);
+    padding: var(--space-3) var(--gutter);
+  }
+  .buy .button {
+    grid-column: auto;
+    min-height: 44px;
+    padding: 0 var(--space-4);
+  }
+  .total {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-end;
+  }
+  .total span {
+    font-size: var(--text-xs);
+  }
+  .total b {
+    font-size: var(--text-lg);
+  }
+  .lineItem {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .lineItem .remove {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .summary {
+    padding: var(--space-4);
+  }
+  .field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .steps li {
+    font-size: var(--text-xs);
+  }
+  .orderRows a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+  }
+  .orderRows .orderName {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .orderRows a > span:not(.orderName) {
+    grid-row: 3;
+  }
+  .orderRows b {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}

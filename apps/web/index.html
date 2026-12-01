@@ -1,21 +1,61 @@
 <!doctype html>
 <html lang="ko">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>오후상점 · 준비 중</title>
-    <link rel="stylesheet" href="/src/style.css" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="description"
+      content="말차 디저트, 프랑스 버터, 실론 홍차, 직접 구운 파운드. 오후의 차 한 상에 올릴 것들을 고르는 편집숍 (지원용 비공식 과제, 테스트 결제)"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="오후상점" />
+    <meta
+      property="og:description"
+      content="오후의 차 한 상에 올릴 것들을 고르는 편집숍 · 티엠지홀딩스 지원용 비공식 과제"
+    />
+    <meta property="og:image" content="/img/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="오후 햇살 아래 놓인 홍차 한 잔과 말차 휘낭시에"
+    />
+    <title>오후상점</title>
+    <link rel="stylesheet" href="/src/tokens.css" />
+    <link rel="stylesheet" href="/src/pack.css" />
+    <link rel="stylesheet" href="/src/shop-cards.css" />
+    <link rel="stylesheet" href="/src/shop.css" />
   </head>
-  <body>
-    <p class="notice">
+  <body class="shop">
+    <aside class="notice">
       티엠지홀딩스 지원용 비공식 과제 · 테스트 결제 · 실제 판매 아님
-    </p>
-    <main>
-      <h1>오후상점</h1>
-      <p class="lead">오후 티타임 한 상을 위한 상점을 준비하고 있습니다.</p>
-      <p class="status">API <span id="api-status">확인 중…</span></p>
-    </main>
-    <script type="module" src="/src/main.js"></script>
+    </aside>
+    <header class="shopHead">
+      <div class="wrap">
+        <a class="wordmark" href="#shop">오후상점</a>
+        <nav class="menu" aria-label="상품 둘러보기">
+          <a href="#brands">브랜드</a><a href="#gift">선물</a
+          ><a href="#all">전체 상품</a>
+        </nav>
+        <nav class="utility" aria-label="내 쇼핑">
+          <a href="#orders">주문 내역</a
+          ><a href="#cart">장바구니 <b id="count">0</b></a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer class="shopFoot">
+      <div class="wrap">
+        <span class="wordmark">오후상점</span>
+        <p>
+          가상 브랜드로 만든 지원용 과제 상점입니다. 토스페이먼츠 테스트 결제만
+          동작하며 실제로 판매하지 않습니다.
+        </p>
+        <a href="/admin.html">관리자</a>
+      </div>
+    </footer>
+    <script type="module" src="/src/shop.js"></script>
   </body>
 </html>

@@ -1,0 +1,50 @@
+/* 상품 이미지 자리 (@afternoon/catalog의 art()).
+   브랜드 바탕색(--brand-ground) 판 위에 사진을 얹는다. 사진 바탕도 같은 색으로 만들기 때문에
+   사진이 들어와도, 아직 없어도 판의 색이 이어진다.
+   사진이 없을 때는 판 가운데에 브랜드명과 상품명만 작게 둔다. 가짜 포장 그림은 그리지 않는다. */
+
+.art[data-brand] {
+  position: relative;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--brand-ground);
+  color: var(--brand-ink);
+}
+.art[data-brand] img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.art-label {
+  display: grid;
+  justify-items: center;
+  gap: 2.4cqmin;
+  text-align: center;
+}
+.art-brand {
+  font-family: var(--brand-font);
+  font-size: 7cqmin;
+  line-height: 1;
+}
+.art-name {
+  font-family: var(--font-body);
+  font-size: 2.8cqmin;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+[data-brand="le-blanc"] .art-brand {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 5.4cqmin;
+}
+@container (max-width: 140px) {
+  .art-name {
+    display: none;
+  }
+}
