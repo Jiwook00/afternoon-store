@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://afternoon-store-api.vercel.app/api/:path*"
+      "destination": "https://afternoon-store-api-psi.vercel.app/api/:path*"
     }
   ],
   "headers": [

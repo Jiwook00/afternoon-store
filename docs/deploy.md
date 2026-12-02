@@ -2,13 +2,13 @@
 
 ## 구성 (2026-12-02)
 
-| 항목      | 값                                                                                                                 |
-| --------- | ------------------------------------------------------------------------------------------------------------------ |
-| 공개 주소 | `https://shop.dwook.co` (Cloudflare DNS, CNAME → Vercel, 프록시 끔)                                                |
-| 화면      | Vercel `afternoon-store-web` (Root `apps/web`, Vite, 정적). `/api/*`를 `api`로 외부 rewrite                        |
-| API       | Vercel `afternoon-store-api` (Root `apps/api`, NestJS 함수 하나, 지역 `icn1` 서울, Node 22)                        |
-| DB        | Supabase Free, 서울 `ap-northeast-2`, PostgreSQL 17.12. 함수는 트랜잭션 풀러(6543), 마이그레이션은 세션 풀러(5432) |
-| 플랜      | Vercel Hobby, Supabase Free (0원)                                                                                  |
+| 항목      | 값                                                                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 공개 주소 | `https://shop.dwook.co` (Cloudflare DNS, CNAME → Vercel, 프록시 끔)                                                                         |
+| 화면      | Vercel `afternoon-store-web` (Root `apps/web`, Vite, 정적). `/api/*`를 `api`로 외부 rewrite                                                 |
+| API       | Vercel `afternoon-store-api`, 기본 주소 `afternoon-store-api-psi.vercel.app` (Root `apps/api`, NestJS 함수 하나, 지역 `icn1` 서울, Node 22) |
+| DB        | Supabase Free, 서울 `ap-northeast-2`, PostgreSQL 17.12. 함수는 트랜잭션 풀러(6543), 마이그레이션은 세션 풀러(5432)                          |
+| 플랜      | Vercel Hobby, Supabase Free (0원)                                                                                                           |
 
 - 함수 환경 변수(Production): `DATABASE_URL`(트랜잭션 풀러), `DATABASE_CA_CERT`(Supabase CA, 인증서 검증 TLS), `CRON_SECRET`(정리 크론 호출 권한. 없으면 정리 경로는 503)
 - Supabase Data API는 끔. 모든 테이블은 RLS 켜짐·정책 없음(서버는 소유자로 붙는다)
