@@ -216,9 +216,6 @@ legend {
   --cols: 1;
   max-width: 300px;
 }
-.pairsPreview {
-  max-width: 760px;
-}
 .field {
   display: grid;
   gap: var(--space-1);
@@ -393,6 +390,35 @@ input[type="radio"] {
 }
 .merchProduct > h2 {
   margin-top: 0;
+}
+/* 상품 상세 편성(F15): 고정 영역 줄, 숨긴 영역 표시, 상품 전환 확인 */
+.detailRows .fixed {
+  color: var(--ink-faint);
+  font-size: var(--text-sm);
+}
+.detailRows .hiddenRow label > span {
+  color: var(--ink-faint);
+}
+.detailRows .tag {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding: 0 var(--space-2);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--text-xs);
+  vertical-align: middle;
+}
+.switchAsk {
+  margin-block: var(--space-3);
+  padding: var(--space-3);
+  border-left: 3px solid var(--warn);
+  background: var(--paper-alt);
+}
+.switchAsk p {
+  margin-top: 0;
+}
+.saveTarget {
+  margin-block: var(--space-2);
 }
 .merchSave,
 .merchReset,
@@ -739,9 +765,6 @@ label.check {
   .homePreview iframe {
     height: 70vh;
     min-height: 420px;
-  }
-  .pairsPreview {
-    --cols: 2;
   }
   fieldset {
     padding: var(--space-3);
