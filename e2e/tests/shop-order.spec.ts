@@ -1,5 +1,8 @@
 import { expect, test } from "../support/fixtures";
 
+const portfolioNotice =
+  "티엠지홀딩스 지원용 포트폴리오 · 테스트 결제 · 실제 판매 아님";
+
 test("F1 홈 첫 화면에서 관리자 체험, 새 체험 시작, GitHub를 찾을 수 있다", async ({
   page,
   check,
@@ -33,20 +36,29 @@ test("F1 홈 첫 화면에서 관리자 체험, 새 체험 시작, GitHub를 찾
   await admin.click();
   await expect(page).toHaveURL(/\/admin\.html$/);
   await expect(page.getByText("체험 계정 선택")).toBeVisible();
+  await expect(page.getByText(portfolioNotice, { exact: true })).toBeInViewport(
+    {
+      ratio: 1,
+    },
+  );
 });
 
 test("F1 홈에서 상품 상세·옵션·수량·장바구니·주문서·가상 결제·완료까지", async ({
   page,
   check,
 }) => {
-  // 홈: 비공식 고지와 noindex
+  // 홈: 포트폴리오 고지, 공유 설명, noindex
   await page.goto("/");
   await expect(page.getByText("오늘의 오후 한 상").first()).toBeVisible();
-  await expect(
-    page.getByText(
-      "티엠지홀딩스 지원용 비공식 과제 · 테스트 결제 · 실제 판매 아님",
-    ),
-  ).toBeVisible();
+  await expect(page.getByText(portfolioNotice, { exact: true })).toBeInViewport(
+    {
+      ratio: 1,
+    },
+  );
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    "content",
+    new RegExp(portfolioNotice),
+  );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
     "noindex,nofollow",

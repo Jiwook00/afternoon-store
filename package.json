@@ -1,7 +1,7 @@
 {
   "name": "afternoon-store",
   "private": true,
-  "description": "오후상점 — 티엠지홀딩스 지원용 비공식 과제 · 테스트 결제 · 실제 판매 아님",
+  "description": "오후상점 — 티엠지홀딩스 지원용 포트폴리오 · 테스트 결제 · 실제 판매 아님",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
