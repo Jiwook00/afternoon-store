@@ -6,7 +6,9 @@ test("F1 홈 첫 화면에서 관리자 체험, 새 체험 시작, GitHub를 찾
 }) => {
   await page.goto("/");
   const admin = page.getByRole("link", { name: "관리자 체험" });
-  const reset = page.getByRole("button", { name: "새 체험 시작" });
+  const reset = page
+    .getByRole("group", { name: "체험 도구" })
+    .getByRole("button", { name: "새 체험 시작" });
   const github = page.getByRole("link", { name: "코드·설계 보기 (GitHub)" });
   for (const control of [admin, reset, github]) {
     await expect(control).toBeInViewport({ ratio: 1 });
@@ -15,6 +17,13 @@ test("F1 홈 첫 화면에서 관리자 체험, 새 체험 시작, GitHub를 찾
     "href",
     "https://github.com/Jiwook00/afternoon-store#처음-보신다면",
   );
+  const footer = page.getByRole("contentinfo");
+  await expect(
+    footer.getByRole("link", { name: "관리자", exact: true }),
+  ).toHaveAttribute("href", "/admin.html");
+  await expect(
+    footer.getByRole("button", { name: "새 체험 시작" }),
+  ).toBeVisible();
   await check(page, "shop-home-navigation");
 
   await page.goto("/#product/tea");

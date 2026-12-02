@@ -1034,12 +1034,10 @@ window.addEventListener("storage", (e) => {
   if (!e.key || e.key === storageKey || e.key === updateKey) void render(true);
 });
 
-const freshStart = document.querySelector("#freshStart");
-const freshHost = document.querySelector(".demoTools");
-if (freshStart && freshHost) {
+for (const trigger of document.querySelectorAll("button[data-fresh-start]")) {
   mountFreshStart({
-    trigger: freshStart,
-    host: freshHost,
+    trigger,
+    host: trigger.parentElement,
     note: "확인하면 홈으로 이동합니다.",
     to: "/",
   });

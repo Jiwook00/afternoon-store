@@ -1128,6 +1128,9 @@ body.shop {
   min-width: 240px;
   margin: 0;
 }
+.shopFoot a:hover {
+  color: var(--ink);
+}
 
 /* ── 좁은 화면 ─────────────────────────────────────────────────── */
 @media (max-width: 960px) {
