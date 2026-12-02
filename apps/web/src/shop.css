@@ -730,6 +730,15 @@ body.shop {
 .pairs .sectionHead {
   border-bottom-color: var(--line);
 }
+/* 관리자 상품 상세 편성 미리보기에서만 그린다: 숨긴 영역의 자리 */
+.previewHidden {
+  margin: var(--space-6) 0 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-faint);
+  font-size: var(--text-sm);
+  text-align: center;
+}
 .brandBand {
   display: flex;
   flex-wrap: wrap;
