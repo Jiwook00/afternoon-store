@@ -20,10 +20,10 @@ function element(tag, label) {
   if (label !== undefined) node.textContent = label;
   return node;
 }
-function button(label, work) {
+function button(label, work, busy) {
   const node = element("button", label);
   node.type = "button";
-  node.onclick = () => perform(work);
+  node.onclick = () => perform(work, busy);
   return node;
 }
 function section(title, ...content) {
@@ -55,14 +55,22 @@ async function api(path, body) {
 }
 /** 작업이 끝나 화면이 다시 열리면 포커스를 옮길 곳. 작업 중에는 화면이 inert라 바로 옮길 수 없다 */
 let focusAfter = null;
-async function perform(work) {
+/** 상태 줄: 불러오는 중·저장 중(busy), 실패(error), 완료(done)를 글자와 색으로 구별한다 */
+function say(text, state = "") {
+  message.textContent = text;
+  message.dataset.state = state;
+}
+const saving = "저장 중입니다.";
+async function perform(work, busy = "불러오는 중입니다.") {
   task.inert = toolbar.inert = true;
-  message.textContent = "";
+  say(busy, "busy");
   try {
     await work();
+    if (message.textContent === busy) say("");
+    else message.dataset.state = "done";
   } catch (error) {
     if (error.status === 401) accounts();
-    message.textContent = error.message;
+    say("처리하지 못했습니다. " + error.message, "error");
   } finally {
     task.inert = toolbar.inert = false;
     focusAfter?.focus();
@@ -369,11 +377,11 @@ async function enter(account) {
 
   if (destination?.order && role === "CS") {
     try {
-      return await orderDetail(destination.order);
+      return await orders({}, destination.order);
     } catch (error) {
       if (error.status !== 404) throw error;
       await dashboard();
-      message.textContent = error.message;
+      say(error.message, "error");
       return;
     }
   }
@@ -386,10 +394,13 @@ function clearDestination() {
   destination = null;
   if (location.search) history.replaceState(null, "", location.pathname);
 }
+/** 오늘 할 일에서 고른 업무를 연다. CS 필터는 문자열(`dispatch`) 또는 `{ status, cold }` */
 async function openWorkspace(filter) {
   clearDestination();
-  return role === "MD" ? inventory(filter) : orders(filter);
+  if (role === "MD") return inventory(filter);
+  return orders(typeof filter === "string" ? { status: filter } : filter);
 }
+
 async function dashboard() {
   const summary = await api("tasks");
   if (!destination?.order || role === "CS") clearDestination();
@@ -426,12 +437,24 @@ async function dashboard() {
   section("오늘 할 일", list);
 }
 
+// ── CS 주문(F12): 필터 목록 옆(390px은 아래)에 주문 상세 ──────────────────
+/** [값, 이름, 조건, 업무를 마쳤을 때 안내의 주어] */
 const orderFilters = [
   ["all", "전체", () => true],
-  ["payment", "결제 확인 필요", (o) => o.stage === "승인 확인 중"],
-  ["dispatch", "출고 대기", (o) => o.stage === "결제완료"],
-  ["tracking", "송장 등록 대기", (o) => o.stage === "배송준비중"],
-  ["inquiry", "미처리 문의", (o) => o.inquiry && !o.closed],
+  [
+    "payment",
+    "결제 확인 필요",
+    (o) => o.stage === "승인 확인 중",
+    "결제 확인 필요 주문을",
+  ],
+  ["dispatch", "출고 대기", (o) => o.stage === "결제완료", "출고 대기 주문을"],
+  [
+    "tracking",
+    "송장 등록 대기",
+    (o) => o.stage === "배송준비중",
+    "송장 등록 대기 주문을",
+  ],
+  ["inquiry", "미처리 문의", (o) => o.inquiry && !o.closed, "미처리 문의를"],
   ["shipping", "배송중", (o) => o.stage === "배송중"],
   ["delivered", "배송완료", (o) => o.stage === "배송완료"],
   ["canceled", "취소완료", (o) => o.stage === "취소완료"],
@@ -454,118 +477,342 @@ function table(headers) {
 function cells(row, values) {
   for (const value of values) row.insertCell().append(value);
 }
+/** 지금 단계에서 할 수 있는 처리와 그 이유 */
+const nextSteps = {
+  "승인 확인 중": [
+    "승인 결과를 대조하기 전에는 출고할 수 없습니다.",
+    ["승인 대조·복구", "recover"],
+  ],
+  결제완료: [
+    "포장 지시대로 포장한 뒤 배송 준비를 시작합니다.",
+    ["배송 준비 시작", "pack"],
+  ],
+  배송준비중: [
+    "샘플 송장을 등록하면 배송이 시작되고 고객 주문 내역도 배송중이 됩니다.",
+    ["샘플 송장 등록 · 배송 시작", "ship"],
+  ],
+  배송중: [
+    "배송이 끝나면 배송 완료로 바꿉니다.",
+    ["배송 완료 처리", "deliver"],
+  ],
+  배송완료: ["배송이 끝난 주문입니다. 남은 처리가 없습니다."],
+  취소완료: ["취소한 주문입니다. 남은 처리가 없습니다."],
+};
 function options(select, choices) {
   for (const [value, label] of choices) select.add(new Option(label, value));
 }
-async function orders(filter = "all") {
-  const records = await api("orders");
-  const control = element("label", "주문 상태 ");
+const shortDate = (value) =>
+  new Date(value).toLocaleDateString("ko-KR", {
+    month: "numeric",
+    day: "numeric",
+  });
+/**
+ * 주문 목록과 상세를 한 화면에 그린다.
+ * @param {{ status?: string, cold?: boolean, query?: string }} [view] 필터
+ * @param {string | null} [selected] 연 주문
+ * @param {{ done?: string, focus?: "detail" | "list", from?: string }} [after] 처리 결과와 옮길 포커스
+ */
+async function orders(view = {}, selected = null, after = {}) {
+  const state = { status: "all", cold: false, query: "", ...view };
+  const path = "orders/" + selected;
+  const [records, item, accessLog] = await Promise.all([
+    api("orders"),
+    selected ? api(path) : null,
+    selected ? api(path + "/audit") : null,
+  ]);
+  if (selected) {
+    destination = { order: selected };
+    history.replaceState(null, "", "?order=" + encodeURIComponent(selected));
+  } else clearDestination();
+
+  const heading = element("h1", "주문 목록");
+  heading.id = "orders-title";
   const select = element("select");
-  options(select, orderFilters);
-  select.value = filter;
-  control.append(select);
-  const grid = table(["주문", "상태", "수령인", "출고 정보"]);
-  const empty = element("p", "해당하는 주문이 없습니다.");
+  options(
+    select,
+    orderFilters.map(([key, label, match]) => [
+      key,
+      label + " " + records.filter(match).length + "건",
+    ]),
+  );
+  select.value = state.status;
+  const statusLabel = element("label", "주문 상태 ");
+  statusLabel.append(select);
+  const cold = element("input");
+  cold.type = "checkbox";
+  cold.checked = state.cold;
+  const coldLabel = element("label");
+  coldLabel.className = "check";
+  coldLabel.append(cold, "냉장만 보기");
+  const search = element("input");
+  Object.assign(search, {
+    type: "search",
+    value: state.query,
+    placeholder: "주문번호·상품명",
+  });
+  const searchLabel = element("label", "주문 검색 ");
+  searchLabel.append(search);
+  const filters = element("div");
+  filters.className = "filters";
+  filters.append(statusLabel, coldLabel, searchLabel);
+  const count = element("p");
+  count.className = "count";
+  count.setAttribute("aria-live", "polite");
+  const list = element("ul");
+  list.className = "orderPicks";
+  list.setAttribute("aria-label", "필터된 주문");
+  const empty = element("div");
+  empty.className = "empty";
+
   function draw() {
-    grid.body.replaceChildren();
-    const match = orderFilters.find(([key]) => key === select.value)[2];
-    for (const order of records.filter(match)) {
-      const name = button(
+    Object.assign(state, {
+      status: select.value,
+      cold: cold.checked,
+      query: search.value.trim(),
+    });
+    const [, label, match, noun] = orderFilters.find(
+      ([key]) => key === state.status,
+    );
+    const base = records.filter((o) => match(o) && (!state.cold || o.cold));
+    const query = state.query.toLowerCase();
+    const shown = base.filter(
+      (o) =>
+        !query ||
+        o.id.startsWith(query) ||
+        o.items.some((line) => line.name.toLowerCase().includes(query)),
+    );
+    list.replaceChildren(...shown.map(pickRow));
+    list.hidden = !shown.length;
+    count.textContent =
+      (state.cold ? "냉장 " : "") + label + " " + shown.length + "건";
+    const name = (state.cold ? "냉장 " : "") + (noun ?? label + " 주문을");
+    empty.replaceChildren();
+    if (!base.length)
+      empty.append(
+        element(
+          "p",
+          noun
+            ? name + " 모두 처리했습니다."
+            : name.slice(0, -1) + "이 없습니다.",
+        ),
+      );
+    else if (!shown.length) {
+      const clear = element("button", "검색어 지우기");
+      clear.type = "button";
+      clear.onclick = () => {
+        search.value = "";
+        draw();
+        search.focus();
+      };
+      empty.append(
+        element(
+          "p",
+          "‘" +
+            state.query +
+            "’에 맞는 주문이 없습니다. 검색어를 바꾸거나 지워 주세요.",
+        ),
+        clear,
+      );
+    }
+  }
+  function pickRow(order) {
+    const row = element("li");
+    const pick = element("button");
+    pick.type = "button";
+    pick.className = "orderPick";
+    pick.dataset.order = order.id;
+    if (order.id === selected) pick.setAttribute("aria-current", "true");
+    pick.append(
+      element(
+        "strong",
         order.items[0].name +
           (order.items.length > 1
             ? " 외 " + (order.items.length - 1) + "종"
             : ""),
-        () => orderDetail(order.id, select.value),
-      );
-      name.className = "text-button";
-      name.setAttribute("aria-label", name.textContent + " 주문 " + order.id);
-      const reference = element("div");
-      reference.append(
-        name,
-        element("small", order.id),
-        element("small", date(order.created)),
-      );
-      cells(grid.body.insertRow(), [
-        reference,
-        stageLabel(order.stage),
-        order.recipient,
+      ),
+      element(
+        "span",
         [
+          stageLabel(order.stage),
           order.cold && "냉장",
           order.giftBag && "쇼핑백",
           order.inquiry && !order.closed && "문의",
         ]
           .filter(Boolean)
-          .join(" · ") || "—",
-      ]);
-    }
-    grid.wrapper.hidden = !grid.body.rows.length;
-    empty.hidden = !grid.wrapper.hidden;
+          .join(" · "),
+      ),
+      element(
+        "small",
+        [order.recipient, order.id.slice(0, 8), shortDate(order.created)].join(
+          " · ",
+        ),
+      ),
+    );
+    pick.onclick = () =>
+      perform(() => orders(state, order.id, { focus: "detail" }));
+    row.append(pick);
+    return row;
   }
-  select.onchange = draw;
-  section("주문 목록", control, grid.wrapper, empty);
+  select.onchange = cold.onchange = search.oninput = draw;
   draw();
-}
-function orderAction(item, label, action, filter) {
-  return button(label, async () => {
-    const path = "orders/" + item.id;
-    const result = await api(path + "/action", {
-      action,
-      tracking: action === "ship" ? "SAMPLE-" + item.id.slice(0, 8) : undefined,
-    });
-    updateShop();
-    await orderDetail(item.id, filter);
-    message.textContent =
-      action === "recover"
-        ? "승인 대조 완료 · 출고 등록 " + result.dispatch + "건"
-        : label + " 처리 완료";
-  });
-}
-async function orderDetail(id, filter = "all") {
-  const path = "orders/" + id;
-  const [item, records] = await Promise.all([api(path), api(path + "/audit")]);
-  destination = { order: id };
-  history.replaceState(null, "", "?order=" + encodeURIComponent(id));
-  const caption = element("p", id);
-  caption.className = "reference";
-  const shipping = element(
-    "p",
-    [
-      stageLabel(item.stage),
-      item.tracking && "송장 " + item.tracking,
-      item.cold && "냉장 포장",
-      item.giftBag && "쇼핑백",
-    ]
-      .filter(Boolean)
-      .join(" · "),
+
+  const pane = element("div");
+  pane.className = "orderList";
+  pane.setAttribute("aria-labelledby", heading.id);
+  pane.append(heading, filters, count, list, empty);
+  const desk = element("div");
+  desk.className = "orderDesk";
+  desk.classList.toggle("open", Boolean(item));
+  desk.append(
+    pane,
+    item
+      ? orderDetail(item, accessLog, state, after.done)
+      : Object.assign(
+          element(
+            "p",
+            "주문을 고르면 결제 상태 → 포장 지시 → 다음 처리가 이 자리에 열립니다.",
+          ),
+          { className: "placeholder" },
+        ),
   );
+  task.replaceChildren(desk);
+
+  if (after.focus === "detail")
+    focusAfter = after.done
+      ? desk.querySelector(".result")
+      : desk.querySelector("#detail-title");
+  if (after.focus === "list")
+    focusAfter =
+      list.querySelector(`[data-order="${CSS.escape(after.from ?? "")}"]`) ??
+      select;
+}
+
+/** 주문번호·결제 상태 → 포장 지시 → 다음 처리 → 수령 정보 → 열람 기록 */
+function orderDetail(item, accessLog, view, done) {
+  const path = "orders/" + item.id;
+  const box = element("section");
+  box.className = "orderDetail";
+  box.setAttribute("aria-labelledby", "detail-title");
+  const back = button("주문 목록", () =>
+    orders(view, null, { focus: "list", from: item.id }),
+  );
+  const title = element("h2", "주문 상세");
+  title.id = "detail-title";
+  title.tabIndex = -1;
+  const reference = element("p", "주문번호 " + item.id);
+  reference.className = "reference";
+
+  const payment = element(
+    "p",
+    item.stage === "승인 확인 중"
+      ? "결제 확인 필요 · 승인 결과 대조 전 · " + money(item.total)
+      : item.stage === "취소완료"
+        ? "가상 환불 완료 · " + money(item.refund?.amount ?? item.total)
+        : "결제 완료 · " +
+          (item.method === "toss" ? "토스 테스트 결제" : "가상 결제") +
+          " · " +
+          money(item.total),
+  );
+  payment.className = item.stage === "승인 확인 중" ? "flag" : "";
+  const stage = element(
+    "p",
+    "주문 상태 " +
+      [stageLabel(item.stage), item.tracking && "송장 " + item.tracking]
+        .filter(Boolean)
+        .join(" · "),
+  );
+
+  const packing = element("ul");
+  packing.className = "packing";
+  const notes = [
+    item.cold && ["cold", "냉장 포장 · 아이스팩과 함께 냉장 상자에"],
+    item.giftBag && ["gift", "쇼핑백 동봉 · 선물용 쇼핑백 1장"],
+  ].filter(Boolean);
+  if (!notes.length) notes.push(["plain", "상온 기본 포장"]);
+  for (const [kind, text] of notes) {
+    const note = element("li", text);
+    note.dataset.kind = kind;
+    packing.append(note);
+  }
   const items = element("ul");
   for (const line of item.items)
     items.append(
       element("li", line.name + " · " + line.label + " × " + line.qty),
     );
+
+  const [why, step] = nextSteps[item.stage] ?? ["남은 처리가 없습니다."];
   const actions = element("div");
   actions.className = "actions";
-  const states = {
-    결제완료: ["배송 준비 시작", "pack"],
-    배송준비중: ["샘플 송장 등록 · 배송 시작", "ship"],
-    배송중: ["배송 완료 처리", "deliver"],
-    "승인 확인 중": ["승인 대조·복구", "recover"],
-  };
-  if (states[item.stage])
-    actions.append(orderAction(item, ...states[item.stage], filter));
-  if (item.stage === "결제완료" && item.method !== "toss")
-    actions.append(
-      orderAction(item, "주문 취소 · 가상 환불", "cancel", filter),
+  const act = (label, run, report) =>
+    button(
+      label,
+      async () => {
+        const result = await run();
+        updateShop();
+        await orders(view, item.id, { focus: "detail", done: report(result) });
+      },
+      saving,
     );
-  if (item.inquiry && !item.closed) {
-    actions.append(
-      button("문의 처리 완료", async () => {
-        await api(path + "/resolve", {});
-        await orderDetail(id, filter);
-        message.textContent = "문의를 처리했습니다.";
-      }),
+  const change = ([label, action]) =>
+    act(
+      label,
+      () =>
+        api(path + "/action", {
+          action,
+          tracking:
+            action === "ship" ? "SAMPLE-" + item.id.slice(0, 8) : undefined,
+        }),
+      (result) =>
+        action === "recover"
+          ? "승인 대조 완료 · 출고 등록 " + result.dispatch + "건"
+          : label + " 완료",
     );
+  if (step) {
+    const main = change(step);
+    main.className = "primary";
+    actions.append(main);
   }
+  if (item.stage === "결제완료" && item.method !== "toss")
+    actions.append(change(["주문 취소 · 가상 환불", "cancel"]));
+  const next = [];
+  if (done) {
+    const result = element("p", done);
+    result.className = "result";
+    result.tabIndex = -1;
+    next.push(result);
+  }
+  next.push(element("p", why));
+  if (item.refund)
+    next.push(
+      element(
+        "p",
+        "가상 환불 " +
+          money(item.refund.amount) +
+          " · 재고 복구 " +
+          item.refund.items
+            .map((line) => line.name + " " + line.label + " " + line.qty + "개")
+            .join(", "),
+      ),
+    );
+  if (item.inquiry) {
+    next.push(
+      element(
+        "p",
+        "고객 문의 " +
+          item.inquiry +
+          (item.closed ? " · 처리 완료" : " · 미처리"),
+      ),
+    );
+    if (!item.closed)
+      actions.append(
+        act(
+          "문의 처리 완료",
+          () => api(path + "/resolve", {}),
+          () => "문의 처리 완료",
+        ),
+      );
+  }
+  if (actions.children.length) next.push(actions);
 
   const recipient = element("p");
   const reveal = element("details");
@@ -586,6 +833,7 @@ async function orderDetail(id, filter = "all") {
   };
   showRecipient(item);
   const audit = element("ul");
+  audit.setAttribute("aria-label", "열람 기록");
   function showAudit(entries) {
     audit.replaceChildren(
       ...entries.map((entry) =>
@@ -599,55 +847,41 @@ async function orderDetail(id, filter = "all") {
     );
     if (!entries.length) audit.append(element("li", "열람 기록 0건"));
   }
-  showAudit(records);
+  showAudit(accessLog);
   form.onsubmit = (event) => {
     event.preventDefault();
     void perform(async () => {
       const data = await api(path + "/address", { reason: reason.value });
       showAudit(await api(path + "/audit"));
       if (reveal.open) showRecipient(data);
-      message.textContent = "열람 사유를 기록했습니다.";
-    });
+      say(
+        "열람 사유를 기록했습니다. 원문은 이 화면에만 보이고 다시 열면 가려집니다.",
+      );
+    }, saving);
   };
   reveal.ontoggle = () => {
     if (!reveal.open) showRecipient(item);
   };
 
-  const back = button("주문 목록", () => openWorkspace(filter));
-  const orderSummary = [
+  box.append(
     back,
-    caption,
-    shipping,
+    title,
+    reference,
+    element("h3", "결제 상태"),
+    payment,
+    stage,
+    element("h3", "포장 지시"),
+    packing,
     items,
-    element("p", "결제 금액 " + money(item.total)),
-  ];
-  if (item.refund) {
-    orderSummary.push(
-      element(
-        "p",
-        "가상 환불 " +
-          money(item.refund.amount) +
-          " · 재고 복구 " +
-          item.refund.items
-            .map((line) => line.name + " " + line.label + " " + line.qty + "개")
-            .join(", "),
-      ),
-    );
-  }
-  if (item.inquiry)
-    orderSummary.push(
-      element("p", item.inquiry + (item.closed ? " · 처리 완료" : " · 미처리")),
-    );
-  section(
-    "주문 상세",
-    ...orderSummary,
-    actions,
-    element("h2", "수령 정보"),
+    element("h3", "다음 처리"),
+    ...next,
+    element("h3", "수령 정보"),
     recipient,
     reveal,
-    element("h2", "개인정보 열람 기록"),
+    element("h3", "개인정보 열람 기록"),
     audit,
   );
+  return box;
 }
 
 function stockLabel(item) {
@@ -781,7 +1015,7 @@ async function restore() {
     await enter((await api("session")).role);
   } catch (error) {
     accounts();
-    if (error.status !== 401) message.textContent = error.message;
+    if (error.status !== 401) say(error.message, "error");
   }
 }
 window.addEventListener("pageshow", () => void restore());
