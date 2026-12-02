@@ -35,7 +35,7 @@ AI가 코드를 많이 쓴다. 그래서 질문을 바꾼다. "이 코드가 맞
 3. 구현한다
 4. `npm run check`(포맷·린트·타입·시크릿·테스트)가 통과해야 커밋한다
 5. 화면이 바뀌면 `npm run e2e`(1280px·390px)와 스크린샷
-6. 작은 PR을 연다. **병합은 Wook이 한다**
+6. 작은 PR을 `develop`으로 연다. **병합은 Wook이 한다**. `main`에는 묶어서 한 번에 올린다(아래 "브랜치와 배포")
 
 ## 명령어
 
@@ -62,7 +62,7 @@ npm run db:migrate && npm run check
 - ESLint(typescript-eslint `strictTypeChecked`): `no-floating-promises`, `no-misused-promises`, `no-explicit-any` 등. 규칙을 끄려면 그 줄에 이유를 쓴다
 - 포맷은 Prettier가 정한다. 사람·에이전트가 줄바꿈을 손으로 맞추지 않는다
 - 커밋 전 훅(husky + lint-staged)이 바뀐 파일의 포맷·린트와 키 접두사를 검사한다. 훅을 건너뛰지 않는다(`--no-verify` 금지). CI가 같은 검사를 다시 한다
-- `main`은 PR로만, CI(`check`) 통과 필수
+- `main`은 PR로만, CI(`check`) 통과 필수. 작업 PR은 `develop`으로 병합한다
 
 ## 테스트 규칙
 
@@ -81,6 +81,15 @@ npm run db:migrate && npm run check
 - API 계약(경로·상태 코드·`message`·`code`)을 바꾸면 결정 기록을 남긴다
 - 새 의존성은 PR 본문에 이유를 쓴다
 - 설계 선택은 `docs/decisions/NNN-제목.md`: 맥락, 고른 것, 대안, 트레이드오프, 실제 서비스라면
+
+## 브랜치와 배포
+
+Vercel 무료 플랜은 배포 횟수 한도가 있어서 배포를 묶는다.
+
+- 기능 브랜치는 `develop`에서 따고, PR의 base도 `develop`이다. CI(`check`)는 PR마다 그대로 돈다
+- Vercel은 `main`만 자동 배포한다(`apps/*/vercel.json`의 `git.deploymentEnabled`). 기능 브랜치·`develop` 푸시는 배포하지 않는다
+- 배포가 필요하면 `develop` → `main` PR 하나를 열어 병합한다(**스쿼시가 아니라 병합 커밋**으로, `develop`이 `main`과 갈라지지 않게. 저장소 설정에서 병합 커밋을 허용해야 한다). 병합 직후 `/api/health`와 바뀐 경로를 확인한다
+- DB 마이그레이션은 `main` 배포 **전에** 적용한다
 
 ## 커밋
 

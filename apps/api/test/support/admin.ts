@@ -56,7 +56,10 @@ export interface AdminClient {
 export async function openAdmin(
   app: INestApplication<App>,
   role: Role,
-  { session = randomUUID(), ip = randomIp() } = {},
+  {
+    session = randomUUID(),
+    ip = randomIp(),
+  }: { session?: string; ip?: string } = {},
 ): Promise<AdminClient> {
   const login = await adminCall(app, "post", "login", {
     session,
