@@ -3,11 +3,6 @@ import { expect, type Page } from "@playwright/test";
 
 export type Account = "CS" | "MD";
 
-const accountLabel: Record<Account, string> = {
-  CS: "CS · 주문과 배송",
-  MD: "MD · 상품과 재고",
-};
-
 /** 얼 그레이 2개를 가상 결제로 주문하고 주문번호를 돌려준다 */
 export async function placeOrder(page: Page): Promise<string> {
   await page.goto("/#product/tea");
@@ -24,9 +19,17 @@ export async function placeOrder(page: Page): Promise<string> {
   return id;
 }
 
-/** 관리자 화면에서 계정을 고르고 화면에 보이는 샘플 코드로 인증한다 */
+/** 역할 카드에서 코드를 받고, 샘플 인증함이 자동으로 채운 코드로 로그인한다(F9) */
 export async function signIn(page: Page, account: Account): Promise<void> {
-  await page.getByRole("button", { name: accountLabel[account] }).click();
-  await page.getByRole("button", { name: /샘플 코드 \d+로 인증/ }).click();
-  await expect(page.getByText(/로그인 확인/)).toBeHidden();
+  await page.getByRole("button", { name: `${account} 코드 받기` }).click();
+  await expect(page.getByLabel("인증 코드")).toHaveValue(/^\d{6}$/);
+  await page.getByRole("button", { name: `${account}로 로그인` }).click();
+  await expect(currentRole(page)).toHaveText(`현재 역할 ${account}`);
+}
+
+/** 관리자 메뉴의 현재 역할 표시 */
+export function currentRole(page: Page) {
+  return page
+    .getByRole("navigation", { name: "관리자 메뉴" })
+    .getByText(/^현재 역할/);
 }
