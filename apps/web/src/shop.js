@@ -25,6 +25,8 @@ import {
   bannerImages,
   stores,
   storesOf,
+  canPickup,
+  pickupSlots,
 } from "@afternoon/catalog";
 
 const main = document.querySelector("main");
@@ -43,6 +45,8 @@ const storageKey = sessionStorageKey("afternoon.cart.v1", session);
 const pendingKey = sessionStorageKey("afternoon.pending.v1", session);
 const updateKey = "afternoon.shop-update.v1";
 const choiceKey = "afternoon.checkout-choice.v1";
+// 받는 방법(택배 배송 / 매장 픽업)은 장바구니에서 고르고 주문서까지 이어진다.
+const receiveKey = sessionStorageKey("afternoon.receive.v1", session);
 const adminOrderUrl = (id) => "/admin.html?order=" + encodeURIComponent(id);
 const defaults = new Map(
   products.flatMap((p) => p.variants.map((v) => [v, v.stock])),
@@ -70,6 +74,56 @@ const available = (p) => p.variants.some((v) => v.stock > 0);
 const visible = () =>
   merch.order.map(productById).filter((p) => p && p.sale !== "숨김");
 const isCold = (p) => p?.temp === "냉장";
+
+// ── 매장 픽업 ────────────────────────────────────────────────────────────
+// 매장은 한 곳이다(결정 022). 받을 수 있는 상품과 픽업 시간은 서버와 같은 catalog 함수로 정한다.
+const pickupStore = stores.find((s) =>
+  s.activities.some((a) => a.id === "pickup"),
+);
+const pickupBrands = () =>
+  brands
+    .filter((b) => pickupStore.brands.includes(b.id))
+    .map((b) => b.name)
+    .join("·");
+const cannotPickup = () =>
+  lines.filter((l) => !canPickup(pickupStore, l.product));
+const wantsPickup = () => localStorage.getItem(receiveKey) === "pickup";
+// 매장 픽업을 골랐어도 받을 수 없는 상품이 섞이면 택배 배송이다.
+const receiving = () =>
+  wantsPickup() && lines.length && !cannotPickup().length
+    ? "pickup"
+    : "delivery";
+const seoulDay = (date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(date);
+// "2026-12-03T19:30+09:00" → { day: "내일", date: "12월 3일 (목)", time: "19:30" }
+function pickupWhen(at, now = new Date()) {
+  const day = at.slice(0, 10);
+  return {
+    day:
+      day === seoulDay(now)
+        ? "오늘"
+        : day === seoulDay(new Date(now.getTime() + 86_400_000))
+          ? "내일"
+          : "",
+    date: new Intl.DateTimeFormat("ko-KR", {
+      timeZone: "Asia/Seoul",
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+    }).format(new Date(at)),
+    time: at.slice(11, 16),
+  };
+}
+// 픽업 번호는 새로 발급하지 않고 주문번호 앞 4자리를 대문자로 보여 준다(결정 022).
+const pickupNumber = (id) => id.slice(0, 4).toUpperCase();
+// 픽업 주문의 고객 표시. DB 상태(결제완료·픽업대기·수령완료)와 고객 문구가 다르다.
+const pickupStages = [
+  ["결제완료", "픽업 준비중"],
+  ["픽업대기", "픽업 대기"],
+  ["수령완료", "수령 완료"],
+];
+const stageLabel = (o) =>
+  (o.receipt.pickup && new Map(pickupStages).get(o.stage)) || o.stage;
 
 // ── 장바구니 저장 ────────────────────────────────────────────────────────
 function restore() {
@@ -182,7 +236,7 @@ function options(p, current) {
     .join("");
 }
 function amounts(r, totalLabel = "결제 금액") {
-  return `<dl class="amounts"><dt>상품 금액</dt><dd>${money(r.subtotal)}</dd><dt>배송비</dt><dd>${r.fee ? money(r.fee) : "무료"}</dd><dt class="sum">${totalLabel}</dt><dd class="sum">${money(r.total)}</dd></dl>`;
+  return `<dl class="amounts"><dt>상품 금액</dt><dd>${money(r.subtotal)}</dd><dt>배송비</dt><dd>${r.pickup ? "없음 · 매장 픽업" : r.fee ? money(r.fee) : "무료"}</dd><dt class="sum">${totalLabel}</dt><dd class="sum">${money(r.total)}</dd></dl>`;
 }
 
 // ── 홈 ──────────────────────────────────────────────────────────────────
@@ -332,7 +386,7 @@ function storeArea(s) {
   <a class="more" href="#store/${s.id}">매장 안내 보기</a></section>`;
 }
 // 읽는 순서는 가상 매장 표시 → 사진 한 장 → 운영 시간 → 자리 안내 → 하는 것 → 픽업·시음 예약 버튼(F16).
-// 픽업 주문과 시음 예약은 기능이 붙기 전까지 버튼 자리만 두고 '준비 중'으로 표시한다.
+// 매장 픽업 주문은 매장 픽업을 고른 장바구니로 간다. 시음 예약은 기능이 붙기 전까지 버튼 자리만 두고 '준비 중'으로 표시한다.
 function storePage(s) {
   const linked = brands.filter((b) => s.brands.includes(b.id));
   const home = linked[0];
@@ -358,8 +412,11 @@ function storePage(s) {
         `<article class="activity"><h3>${a.title}</h3><p>${a.detail}</p>${facts(a.facts)}${a.id === "pickup" ? `<p class="pickupGoods"><small>받을 수 있는 상품</small>${pickup.map((p) => `<a href="#product/${p.id}">${p.name}</a>`).join("")}</p>` : ""}</article>`,
     )
     .join("")}</div></section>
-  <div class="activities storeActions" data-store-part="actions">${s.activities.map((a) => `<p><button type="button" class="button primary block" disabled>${a.action}</button><small>준비 중</small></p>`).join("")}</div>
+  <div class="activities storeActions" data-store-part="actions">${s.activities.map((a) => (a.id === "pickup" ? `<p><a class="button primary block" href="#cart" data-receive="pickup">${a.action}</a><small>받을 수 있는 상품을 담고 픽업 시간을 고릅니다</small></p>` : `<p><button type="button" class="button primary block" disabled>${a.action}</button><small>준비 중</small></p>`)).join("")}</div>
   ${linked.map((b) => `<a class="brandBand" data-brand="${b.id}" href="#brand/${b.id}"><b>${b.name}</b><span class="more">브랜드관 보기</span></a>`).join("")}</div>`;
+  const toPickup = main.querySelector("[data-receive=pickup]");
+  if (toPickup)
+    toPickup.onclick = () => localStorage.setItem(receiveKey, "pickup");
 }
 
 // ── 상품 상세 ────────────────────────────────────────────────────────────
@@ -539,21 +596,43 @@ function lineRow({ product: p, variant: v, key, qty }) {
   <div class="lineFoot">${step(qty, v.stock, p.name + " ")}<b>${money(qty * v.price)}</b></div>${qty > v.stock ? `<small class="warn">남은 재고 ${v.stock}개. 수량을 줄여 주세요.</small>` : ""}</div>
   <button type="button" class="textLink remove">삭제</button></li>`;
 }
+// 받는 방법. 매장에서 받을 수 없는 상품이 섞이면 매장 픽업을 막고 그 상품과 이유를 보여 준다(F17).
+function receiveChoice(pickup) {
+  const blocked = [...new Set(cannotPickup().map((l) => l.product.name))];
+  return `<fieldset class="receive"><legend>받는 방법</legend>
+  <label class="check"><input type="radio" name="receive" value="delivery"${pickup ? "" : " checked"}><span>택배 배송<small>배송비 ${money(shipping.fee)} · ${money(shipping.threshold)} 이상 무료</small></span></label>
+  <label class="check"><input type="radio" name="receive" value="pickup"${pickup ? " checked" : ""}${blocked.length ? " disabled" : ""}><span>매장 픽업<small>${pickupStore.name} · 배송비 없음</small></span></label>
+  ${blocked.length ? `<p class="receiveBlocked">매장에서 받을 수 없는 상품: ${blocked.join(", ")}. ${pickupBrands()} 상품만 매장에서 받을 수 있습니다.</p>` : ""}</fieldset>`;
+}
 function cart() {
   if (!lines.length) {
-    main.innerHTML = `<div class="wrap narrow"><h1 class="pageTitle">장바구니</h1><p class="empty">장바구니가 비어 있습니다.</p><a class="button" href="#sets">오늘의 오후 한 상 보기</a></div>`;
+    const goods = wantsPickup()
+      ? `<p class="pickupGoods"><small>매장에서 받을 수 있는 상품</small>${products
+          .filter((p) => canPickup(pickupStore, p) && p.sale !== "숨김")
+          .map((p) => `<a href="#product/${p.id}">${p.name}</a>`)
+          .join("")}</p>`
+      : "";
+    main.innerHTML = `<div class="wrap narrow"><h1 class="pageTitle">장바구니</h1><p class="empty">장바구니가 비어 있습니다.</p>${goods}<a class="button" href="#sets">오늘의 오후 한 상 보기</a></div>`;
     return;
   }
-  const totals = quote(lines);
-  const remaining = Math.max(0, shipping.threshold - totals.subtotal);
+  const pickup = receiving() === "pickup";
+  const totals = { ...quote(lines, { pickup }), pickup };
+  const remaining = pickup
+    ? 0
+    : Math.max(0, shipping.threshold - totals.subtotal);
   const pick = remaining && suggestion(remaining);
   const short = lines.some((l) => l.qty > l.variant.stock);
   main.innerHTML = `<div class="wrap"><h1 class="pageTitle">장바구니 <small>${lines.reduce((n, l) => n + l.qty, 0)}개</small></h1><div class="basket"><section>
   ${lines.some((l) => isCold(l.product)) ? '<p class="coldNote"><span class="cold">냉장</span>냉장 상품이 있어 냉장 포장으로 한 상자에 함께 보냅니다. 배송비는 같습니다.</p>' : ""}
   <ul class="lines">${lines.map(lineRow).join("")}</ul><p class="feedback" id="feedback" role="status"></p></section>
-  <aside class="summary"><div class="freeShip"><b>${remaining ? money(remaining) + " 더 담으면 무료배송" : "무료배송으로 보내 드립니다"}</b><span class="meter"><i style="width:${Math.min(100, (totals.subtotal / shipping.threshold) * 100)}%"></i></span><small>${money(shipping.threshold)} 이상 무료배송</small></div>
+  <aside class="summary">${receiveChoice(pickup)}${pickup ? "" : `<div class="freeShip"><b>${remaining ? money(remaining) + " 더 담으면 무료배송" : "무료배송으로 보내 드립니다"}</b><span class="meter"><i style="width:${Math.min(100, (totals.subtotal / shipping.threshold) * 100)}%"></i></span><small>${money(shipping.threshold)} 이상 무료배송</small></div>`}
   ${pick ? `<div class="suggest"><small>함께 곁들이면 좋은</small><a href="#product/${pick.product.id}">${art(pick.product)}<span>${pick.product.name}${pick.product.variants.length > 1 ? " · " + pick.variant.label : ""}<b>${money(pick.variant.price)}</b></span></a><button type="button" class="button ghost small" id="suggest">담기</button></div>` : ""}
   ${amounts(totals, "결제 예정 금액")}${short ? '<p class="warn">재고가 부족한 상품의 수량을 줄여 주세요.</p>' : '<a class="button primary block" href="#checkout">주문하기</a>'}</aside></div></div>`;
+  for (const radio of main.querySelectorAll("[name=receive]"))
+    radio.onchange = () => {
+      localStorage.setItem(receiveKey, radio.value);
+      cart();
+    };
   if (pick)
     main.querySelector("#suggest").onclick = () => {
       addToCart(pick.product, pick.variant, 1);
@@ -638,29 +717,64 @@ const receiptItems = () =>
   }));
 const orderName = () =>
   lines[0].product.name + (lines.length > 1 ? ` 외 ${lines.length - 1}건` : "");
+// 지금 고를 수 있는 픽업 시간. 날짜마다 묶고, 항목은 "내일 19:30"처럼 읽힌다.
+function slotOptions() {
+  const now = new Date();
+  const days = new Map();
+  for (const at of pickupSlots(pickupStore, now)) {
+    const when = pickupWhen(at, now);
+    const key = [when.day, when.date].filter(Boolean).join(" · ");
+    days.set(key, [
+      ...(days.get(key) || []),
+      `<option value="${at}">${when.day || when.date} ${when.time}</option>`,
+    ]);
+  }
+  return [...days]
+    .map(
+      ([day, list]) => `<optgroup label="${day}">${list.join("")}</optgroup>`,
+    )
+    .join("");
+}
 function checkout() {
   if (!lines.length || lines.some((l) => l.qty > l.variant.stock)) {
     main.innerHTML =
       '<div class="wrap narrow"><h1 class="pageTitle">주문서</h1><p class="empty">장바구니의 상품과 재고를 먼저 확인해 주세요.</p><a class="button" href="#cart">장바구니로 이동</a></div>';
     return;
   }
-  const totals = quote(lines);
+  const pickup = receiving() === "pickup";
+  const totals = { ...quote(lines, { pickup }), pickup };
   const cold = lines.some((l) => isCold(l.product));
   const gift = lines.some((l) => l.product.gift);
-  main.innerHTML = `<div class="wrap"><a class="back" href="#cart">← 장바구니</a><h1 class="pageTitle">주문서</h1><form class="basket" id="orderForm"><section>
-  <div class="formBlock"><h2>주문 상품 <small>${lines.length}건</small></h2>${miniItems(receiptItems())}</div>
-  <div class="formBlock"><h2>배송</h2><label class="field"><span>받을 곳</span><select name="address">${addresses.map((a) => `<option>${a}</option>`).join("")}</select></label>
+  const giftBag = gift
+    ? '<label class="check"><input type="checkbox" name="giftBag"><span>쇼핑백 함께 받기 <small>무료 · 선물 가능 상품 수만큼 넣어 드립니다</small></span></label>'
+    : "";
+  const { first, last } = pickupStore.pickup;
+  const receive = pickup
+    ? `<section class="formBlock" aria-labelledby="pickupHead"><h2 id="pickupHead">매장 픽업</h2><p class="storeName"><b>${pickupStore.name}</b><span class="virtual">${virtualStore}</span></p>
+  <label class="field"><span>픽업 시간</span><select name="pickupAt">${slotOptions()}</select></label><p class="hint">주문 1시간 뒤부터 오늘과 내일 ${first}~${last} 중에 고릅니다. 이름 대신 주문 완료 화면의 픽업 번호로 받습니다.</p></section>
+  ${giftBag ? `<div class="formBlock"><h2>포장</h2>${giftBag}</div>` : ""}`
+    : `<div class="formBlock"><h2>배송</h2><label class="field"><span>받을 곳</span><select name="address">${addresses.map((a) => `<option>${a}</option>`).join("")}</select></label>
   <label class="field"><span>요청사항</span><select name="note">${deliveryNotes.map((n) => `<option>${n}</option>`).join("")}</select></label><p class="hint">실제 개인정보를 받지 않도록 샘플 배송지 중에서 고릅니다.</p></div>
   <div class="formBlock"><h2>포장</h2>${cold ? '<p class="packLine"><span class="cold">냉장</span>냉장 포장으로 한 상자에 함께 보냅니다.</p>' : '<p class="packLine">상온 상자로 보냅니다.</p>'}
-  ${gift ? '<label class="check"><input type="checkbox" name="giftBag"><span>쇼핑백 함께 받기 <small>무료 · 선물 가능 상품 수만큼 넣어 드립니다</small></span></label>' : ""}</div></section>
+  ${giftBag}</div>`;
+  main.innerHTML = `<div class="wrap"><a class="back" href="#cart">← 장바구니</a><h1 class="pageTitle">주문서</h1><form class="basket" id="orderForm"><section>
+  <div class="formBlock"><h2>주문 상품 <small>${lines.length}건</small></h2>${miniItems(receiptItems())}</div>
+  ${receive}</section>
   <aside class="summary"><h2>결제 금액</h2>${amounts(totals)}<button class="button primary block" value="toss">${money(totals.total)} 결제하기</button>
   <p class="payNote">토스페이먼츠 테스트 결제창이 열립니다. 실제로 청구되지 않습니다.</p><button class="textLink" value="virtual">결제창 없이 가상 결제로 주문</button><p class="warn" role="alert"></p></aside></form></div>`;
   const form = main.querySelector("form");
   // 결제창을 닫고 돌아와도 고른 샘플 배송지와 쇼핑백 선택을 유지한다.
   const choice = JSON.parse(sessionStorage.getItem(choiceKey) || "null");
   if (choice) {
-    if (addresses.includes(choice.address)) form.address.value = choice.address;
-    if (deliveryNotes.includes(choice.note)) form.note.value = choice.note;
+    if (form.address && addresses.includes(choice.address))
+      form.address.value = choice.address;
+    if (form.note && deliveryNotes.includes(choice.note))
+      form.note.value = choice.note;
+    if (
+      form.pickupAt &&
+      [...form.pickupAt.options].some((o) => o.value === choice.pickupAt)
+    )
+      form.pickupAt.value = choice.pickupAt;
     if (form.giftBag) form.giftBag.checked = !!choice.giftBag;
   }
   form.onsubmit = async (e) => {
@@ -677,8 +791,10 @@ function checkout() {
         items: lines
           .map(({ key, qty }) => ({ key, qty }))
           .sort((a, b) => a.key.localeCompare(b.key)),
-        address: form.address.value,
-        note: form.note.value,
+        // 매장 픽업이면 배송지 대신 매장과 픽업 시간을 보낸다. 배송비는 서버가 다시 정한다.
+        ...(pickup
+          ? { pickup: { store: pickupStore.id, at: form.pickupAt.value } }
+          : { address: form.address.value, note: form.note.value }),
         // 선물 가능 상품이 있을 때만 의미가 있다.
         giftBag: !!form.giftBag?.checked,
         simulateFailure: false,
@@ -688,6 +804,7 @@ function checkout() {
         JSON.stringify({
           address: payload.address,
           note: payload.note,
+          pickupAt: payload.pickup?.at,
           giftBag: payload.giftBag,
         }),
       );
@@ -712,10 +829,14 @@ function checkout() {
       lines = [];
       save();
       localStorage.removeItem(pendingKey);
+      localStorage.removeItem(receiveKey);
       sessionStorage.removeItem(choiceKey);
       localStorage.setItem(updateKey, newId());
       location.hash = "#complete/" + order.id;
     } catch (error) {
+      // 주문서를 연 사이 고른 픽업 시간이 지났으면 지금 고를 수 있는 시간으로 다시 채운다.
+      if (error.code === "PICKUP_TIME" && form.pickupAt)
+        form.pickupAt.innerHTML = slotOptions();
       alert.textContent = errorText(error);
       delete form.dataset.submitting;
       for (const submit of form.querySelectorAll("button"))
@@ -801,6 +922,7 @@ async function returnToss(params) {
       localStorage.removeItem(storageKey);
     sessionStorage.removeItem("toss.cart." + id);
     sessionStorage.removeItem(choiceKey);
+    localStorage.removeItem(receiveKey);
     localStorage.setItem(updateKey, newId());
     history.replaceState(null, "", "/#complete/" + id);
     await render();
@@ -830,7 +952,7 @@ function ordersPage(orders) {
       ? `<ul class="orderRows">${orders
           .map(
             (o) =>
-              `<li><a href="#order/${o.id}"><time>${new Date(o.created).toLocaleDateString("ko-KR")}</time><span class="orderName">${orderSummary(o)}</span><span>${money(o.receipt.total)}</span><b>${o.stage}</b></a></li>`,
+              `<li><a href="#order/${o.id}"><time>${new Date(o.created).toLocaleDateString("ko-KR")}</time><span class="orderName">${orderSummary(o)}</span><span>${money(o.receipt.total)}</span><b>${stageLabel(o)}</b></a></li>`,
           )
           .join("")}</ul>`
       : '<p class="empty">아직 주문 내역이 없습니다.</p><a class="button" href="#shop">상품 둘러보기</a>'
@@ -841,8 +963,19 @@ function stageView(o) {
     return `<p class="stageNote">주문을 취소했습니다 · 가상 환불 ${money(o.receipt.total)}</p>`;
   if (o.stage === "승인 확인 중")
     return '<p class="stageNote">결제 승인 결과를 확인하고 있습니다. 확인되면 결제완료로 바뀝니다.</p>';
-  const at = stages.indexOf(o.stage);
-  return `<ol class="steps">${stages.map((s, i) => `<li class="${i < at ? "done" : i === at ? "current" : ""}"${i === at ? ' aria-current="step"' : ""}>${s}</li>`).join("")}</ol>`;
+  const steps = o.receipt.pickup ? pickupStages : stages.map((s) => [s, s]);
+  const at = steps.findIndex(([stage]) => stage === o.stage);
+  return `<ol class="steps">${steps.map(([, label], i) => `<li class="${i < at ? "done" : i === at ? "current" : ""}"${i === at ? ' aria-current="step"' : ""}>${label}</li>`).join("")}</ol>`;
+}
+// 픽업 주문의 받는 정보: 픽업 번호(주문번호 앞 4자리), 시간, 매장 페이지 링크.
+function pickupSection(order) {
+  const { pickup, giftBag } = order.receipt;
+  const s = stores.find((x) => x.id === pickup.store);
+  const when = pickupWhen(String(pickup.at));
+  return `<section class="formBlock pickupInfo" aria-labelledby="pickupHead"><h2 id="pickupHead">매장 픽업</h2>
+  <p class="pickupNumber"><small>픽업 번호</small><b>${esc(pickupNumber(order.id))}</b></p>
+  <dl class="specs tight"><dt>픽업 시간</dt><dd>${[when.day, when.date, when.time].filter(Boolean).join(" ")}</dd>
+  <dt>매장</dt><dd>${s ? `<a href="#store/${s.id}">${s.name}</a> · ${virtualStore}` : esc(pickup.store)}</dd>${giftBag ? "<dt>포장</dt><dd>쇼핑백 함께</dd>" : ""}</dl></section>`;
 }
 function orderView(order, complete) {
   if (!order) {
@@ -854,13 +987,17 @@ function orderView(order, complete) {
   const cold = r.items.some((i) => isCold(sku(i.key).product));
   const done = complete && order.stage === "결제완료";
   const canCancel = order.stage === "결제완료" && r.method !== "toss";
-  const canReorder = ["배송완료", "취소완료"].includes(order.stage);
+  const canReorder = ["배송완료", "수령완료", "취소완료"].includes(order.stage);
   main.innerHTML = `<div class="wrap narrow">${complete ? "" : '<a class="back" href="#orders">← 주문 내역</a>'}
   <h1 class="pageTitle">${done ? "주문이 완료됐어요" : order.stage === "승인 확인 중" && complete ? "결제 승인을 확인하고 있어요" : "주문 상세"}</h1>
   <p class="identifier">주문번호 ${order.id} · ${new Date(order.created).toLocaleString("ko-KR")}</p>${stageView(order)}
   <div class="orderGrid"><section class="formBlock"><h2>주문 상품</h2>${miniItems(r.items)}</section>
-  <section class="formBlock"><h2>배송</h2><dl class="specs tight"><dt>받을 곳</dt><dd>${esc(r.address)}</dd><dt>요청사항</dt><dd>${esc(r.note)}</dd>
-  <dt>포장</dt><dd>${[cold ? '<span class="cold">냉장</span> 포장 · 한 상자' : "상온 상자", r.giftBag ? "쇼핑백 함께" : ""].filter(Boolean).join(" · ")}</dd>${order.tracking ? `<dt>송장</dt><dd>${esc(order.tracking)}</dd>` : ""}</dl></section>
+  ${
+    r.pickup
+      ? pickupSection(order)
+      : `<section class="formBlock"><h2>배송</h2><dl class="specs tight"><dt>받을 곳</dt><dd>${esc(r.address)}</dd><dt>요청사항</dt><dd>${esc(r.note)}</dd>
+  <dt>포장</dt><dd>${[cold ? '<span class="cold">냉장</span> 포장 · 한 상자' : "상온 상자", r.giftBag ? "쇼핑백 함께" : ""].filter(Boolean).join(" · ")}</dd>${order.tracking ? `<dt>송장</dt><dd>${esc(order.tracking)}</dd>` : ""}</dl></section>`
+  }
   <section class="formBlock"><h2>결제</h2>${amounts(r)}<p class="hint">${r.method === "toss" ? `토스페이먼츠 테스트 결제 · 승인 금액 ${money(r.approvedAmount ?? r.total)}` : "가상 결제"}</p></section></div>
   <div class="actions">${complete ? '<a class="button primary" href="#orders">주문 내역 보기</a><a class="button" href="#shop">계속 쇼핑하기</a>' : ""}${canCancel ? '<button type="button" class="button" id="cancelOrder">주문 취소</button>' : ""}${canReorder ? '<button type="button" class="button" id="reorder">같은 구성 다시 담기</button>' : ""}</div>
   <p class="feedback" role="status"></p>

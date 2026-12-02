@@ -85,11 +85,12 @@ test("F16 Uji Hours 브랜드관의 매장 영역에서 매장 페이지로 갔�
   ).toBeVisible();
   await expect(activities.getByText("말차 파우더 30g")).toBeVisible();
 
-  // 픽업 주문과 시음 예약은 기능이 붙기 전까지 자리만 둔다
-  for (const name of ["매장 픽업 주문", "시음 예약"]) {
-    await expect(page.getByRole("button", { name })).toBeDisabled();
-  }
-  await expect(page.getByText("준비 중").first()).toBeVisible();
+  // 매장 픽업 주문은 장바구니로 간다(F17). 시음 예약은 기능이 붙기 전까지 자리만 둔다
+  await expect(
+    page.getByRole("link", { name: "매장 픽업 주문" }),
+  ).toHaveAttribute("href", "#cart");
+  await expect(page.getByRole("button", { name: "시음 예약" })).toBeDisabled();
+  await expect(page.getByText("준비 중")).toBeVisible();
   await expectNoRealPlace(page);
   await check(page, "store");
 

@@ -1225,6 +1225,55 @@ body.shop {
   font-size: var(--text-xs);
   color: var(--ink-faint);
 }
+/* 받는 방법: 장바구니 요약 맨 위. 매장 픽업을 못 고르면 이유를 바로 아래에 둔다 */
+.receive {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0 0 var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.receive legend {
+  margin-bottom: var(--space-3);
+  padding: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.receive input {
+  margin-top: 3px;
+}
+.receive label:has(input:disabled) {
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+.receiveBlocked {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--paper-alt);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+.pickupNumber {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+.pickupNumber small {
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+.pickupNumber b {
+  font: 600 28px / 1 var(--font-display);
+  letter-spacing: 0.08em;
+}
+.pickupInfo dd a {
+  border-bottom: 1px solid currentColor;
+}
+.formBlock .storeName {
+  margin-bottom: var(--space-4);
+}
 .miniItems {
   list-style: none;
   margin: 0;
