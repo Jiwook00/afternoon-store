@@ -5,3 +5,8 @@ test-results
 playwright-report
 .vercel
 package-lock.json
+
+/floorplan/
+
+# Floorplan 내보내기에는 인라인 스크립트의 CSP 해시가 들어 있다.
+apps/web/public/afternoon-store-map.html
