@@ -1,5 +1,31 @@
 import { expect, test } from "../support/fixtures";
 
+test("F1 홈 첫 화면에서 관리자 체험, 새 체험 시작, GitHub를 찾을 수 있다", async ({
+  page,
+  check,
+}) => {
+  await page.goto("/");
+  const admin = page.getByRole("link", { name: "관리자 체험" });
+  const reset = page.getByRole("button", { name: "새 체험 시작" });
+  const github = page.getByRole("link", { name: "코드·설계 보기 (GitHub)" });
+  for (const control of [admin, reset, github]) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  await expect(github).toHaveAttribute(
+    "href",
+    "https://github.com/Jiwook00/afternoon-store#처음-보신다면",
+  );
+  await check(page, "shop-home-navigation");
+
+  await page.goto("/#product/tea");
+  await expect(github).toHaveCount(0);
+  await expect(admin).toBeInViewport({ ratio: 1 });
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  await admin.click();
+  await expect(page).toHaveURL(/\/admin\.html$/);
+  await expect(page.getByText("체험 계정 선택")).toBeVisible();
+});
+
 test("F1 홈에서 상품 상세·옵션·수량·장바구니·주문서·가상 결제·완료까지", async ({
   page,
   check,

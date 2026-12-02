@@ -26,13 +26,14 @@ test("F7 상점에서 새 체험을 시작하면 처음 상태의 홈으로 가�
   await signIn(admin, "MD");
   await expect(admin.getByRole("button", { name: "로그아웃" })).toBeVisible();
 
-  // 상점 푸터의 버튼은 바로 지우지 않고 무엇이 되는지 먼저 알려 준다
+  // 상점 상단에서 초기화를 누르면 확인 영역이 열린다
   await page.getByRole("button", { name: "새 체험 시작" }).click();
   const confirm = page.getByRole("group", {
     name: "체험을 처음 상태로 되돌릴까요?",
   });
   await expect(confirm).toContainText("샘플 주문 7건");
   await expect(confirm).toContainText("홈으로 이동");
+  await expect(confirm).toBeInViewport({ ratio: 1 });
   await check(page, "shop-confirm");
 
   // 취소하면 아무것도 바뀌지 않는다
