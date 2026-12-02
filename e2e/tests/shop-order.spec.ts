@@ -1,17 +1,64 @@
 import { expect, test } from "../support/fixtures";
 
+const portfolioNotice =
+  "티엠지홀딩스 지원용 포트폴리오 · 테스트 결제 · 실제 판매 아님";
+
+test("F1 홈 첫 화면에서 관리자 체험, 새 체험 시작, GitHub를 찾을 수 있다", async ({
+  page,
+  check,
+}) => {
+  await page.goto("/");
+  const admin = page.getByRole("link", { name: "관리자 체험" });
+  const reset = page
+    .getByRole("group", { name: "체험 도구" })
+    .getByRole("button", { name: "새 체험 시작" });
+  const github = page.getByRole("link", { name: "코드·설계 보기 (GitHub)" });
+  for (const control of [admin, reset, github]) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  await expect(github).toHaveAttribute(
+    "href",
+    "https://github.com/Jiwook00/afternoon-store#처음-보신다면",
+  );
+  const footer = page.getByRole("contentinfo");
+  await expect(
+    footer.getByRole("link", { name: "관리자", exact: true }),
+  ).toHaveAttribute("href", "/admin.html");
+  await expect(
+    footer.getByRole("button", { name: "새 체험 시작" }),
+  ).toBeVisible();
+  await check(page, "shop-home-navigation");
+
+  await page.goto("/#product/tea");
+  await expect(github).toHaveCount(0);
+  await expect(admin).toBeInViewport({ ratio: 1 });
+  await expect(reset).toBeInViewport({ ratio: 1 });
+  await admin.click();
+  await expect(page).toHaveURL(/\/admin\.html$/);
+  await expect(page.getByText("체험 계정 선택")).toBeVisible();
+  await expect(page.getByText(portfolioNotice, { exact: true })).toBeInViewport(
+    {
+      ratio: 1,
+    },
+  );
+});
+
 test("F1 홈에서 상품 상세·옵션·수량·장바구니·주문서·가상 결제·완료까지", async ({
   page,
   check,
 }) => {
-  // 홈: 비공식 고지와 noindex
+  // 홈: 포트폴리오 고지, 공유 설명, noindex
   await page.goto("/");
   await expect(page.getByText("오늘의 오후 한 상").first()).toBeVisible();
-  await expect(
-    page.getByText(
-      "티엠지홀딩스 지원용 비공식 과제 · 테스트 결제 · 실제 판매 아님",
-    ),
-  ).toBeVisible();
+  await expect(page.getByText(portfolioNotice, { exact: true })).toBeInViewport(
+    {
+      ratio: 1,
+    },
+  );
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    "content",
+    new RegExp(portfolioNotice),
+  );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
     "noindex,nofollow",

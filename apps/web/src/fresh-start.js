@@ -5,7 +5,7 @@ import { startFresh } from "./session.js";
 
 /**
  * @param {object} options
- * @param {HTMLButtonElement} options.trigger 확인 줄을 여는 버튼
+ * @param {HTMLButtonElement} options.trigger 고유 ID가 붙은 확인 줄 열기 버튼
  * @param {HTMLElement} options.host 확인 줄을 붙일 곳
  * @param {string} options.note 확인하면 어디로 가는지 알리는 문장
  * @param {string} options.to 확인한 뒤 다시 열 주소
@@ -14,13 +14,13 @@ export function mountFreshStart({ trigger, host, note, to }) {
   const box = document.createElement("div");
   box.className = "freshConfirm";
   box.setAttribute("role", "group");
-  box.setAttribute("aria-labelledby", "freshTitle");
-  box.id = "freshConfirm";
+  box.id = `${trigger.id}-confirm`;
   box.hidden = true;
 
   const title = document.createElement("b");
-  title.id = "freshTitle";
+  title.id = `${trigger.id}-title`;
   title.textContent = "체험을 처음 상태로 되돌릴까요?";
+  box.setAttribute("aria-labelledby", title.id);
 
   const text = document.createElement("span");
   text.className = "freshText";
