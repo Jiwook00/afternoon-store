@@ -1,6 +1,6 @@
 // 오후상점 상점 화면.
 // - 판매 조건(가격·옵션·온도대)은 @afternoon/catalog, 재고·판매 상태·주문은 상점 세션 API(/api/shop/view).
-// - 편성(오후 한 상, 함께 곁들이면 좋은, 한 줄 소개, 배지, 진열 순서)은 편성 API(/api/shop/merch)에서 읽는다.
+// - 편성(배너, 오후 한 상, 홈 영역 순서, 함께 곁들이면 좋은, 한 줄 소개, 배지, 진열 순서)은 편성 API(/api/shop/merch)에서 읽는다.
 //   하드코딩하지 않으므로 관리자에서 MD가 바꾸면 상점에 그대로 반영된다.
 // - 이미지는 public/img/에 파일이 있으면 보이고, 없으면 브랜드 바탕색 판이 남는다.
 import {
@@ -20,6 +20,8 @@ import {
   deliveryNotes,
   imagePath,
   merchDefaults,
+  bannerOf,
+  bannerImages,
 } from "@afternoon/catalog";
 
 const main = document.querySelector("main");
@@ -175,11 +177,22 @@ function amounts(r, totalLabel = "결제 금액") {
 }
 
 // ── 홈 ──────────────────────────────────────────────────────────────────
-function hero(set) {
-  if (!set) return "";
-  const items = set.items.map(sku).filter((x) => x.product);
-  return `<section class="hero" aria-label="오늘의 오후 한 상"><div class="heroVisual"><div class="panels">${items.map((x) => art(x.product)).join("")}</div>${photo("/img/home/hero.jpg", "/img/home/hero-m.jpg")}</div>
-  <div class="heroText"><span class="eyebrow">오늘의 오후 한 상</span><h1>${esc(set.title)}</h1><p>${esc(set.line)}</p><a class="more" href="#sets">한 상 보기</a></div></section>`;
+// 배너는 MD가 고른 문구·준비된 사진·연결 상품. 따로 편성하지 않았으면 첫 번째 한 상을 따른다(bannerOf).
+// 연결 상품이 숨김이면 한 상 목록으로 연결한다.
+function hero() {
+  const banner = bannerOf(merch);
+  const linked = productById(banner.link);
+  const product = linked && linked.sale !== "숨김" ? linked : null;
+  const image =
+    bannerImages.find((i) => i.id === banner.image) || bannerImages[0];
+  const panels = product
+    ? [product]
+    : (merch.sets[0]?.items || [])
+        .map(sku)
+        .filter((x) => x.product)
+        .map((x) => x.product);
+  return `<section class="hero" aria-label="홈 배너" data-image="${esc(image.id)}"><div class="heroVisual"><div class="panels">${panels.map(art).join("")}</div>${photo(image.src, image.mobile)}</div>
+  <div class="heroText"><span class="eyebrow">${product ? brandOf(product).name : "오늘의 오후 한 상"}</span><h1>${esc(banner.title)}</h1><p>${esc(banner.line)}</p><a class="more" href="${product ? "#product/" + product.id : "#sets"}">${product ? "상품 보기" : "한 상 보기"}</a></div></section>`;
 }
 function setCard(set) {
   const items = set.items.map(sku).filter((x) => x.variant);
@@ -213,14 +226,21 @@ function addSet(set, button) {
         : `${added}가지를 장바구니에 담았습니다. `) +
       '<a href="#cart">장바구니 보기</a>';
 }
+// 홈 영역은 MD가 정한 순서(merch.layout)로 놓는다. 소개 문구와 배너는 맨 위에 고정이다.
 function home(anchor) {
   const list = visible();
+  const sections = {
+    sets: () =>
+      `<section class="section" id="sets" data-home="sets">${sectionHead("오늘의 오후 한 상", "차 한 잔 옆에 함께 두면 좋은 것끼리, 브랜드를 넘나들어 골랐습니다.")}<div class="sets">${merch.sets.map(setCard).join("")}</div></section>`,
+    brands: () =>
+      `<section class="section" id="brands" data-home="brands">${sectionHead("브랜드", "말차 디저트와 베이크는 오후상점이 직접 만들고, 버터와 홍차는 산지에서 들여옵니다.")}<div class="brands">${brands.map(brandTile).join("")}</div></section>`,
+    gift: () =>
+      `<section class="section" data-home="gift">${sectionHead("선물하기 좋은", "상온으로 오래 두고 나눠 먹기 좋은 상자와 틴. 쇼핑백을 함께 보내 드립니다.", '<a class="more" href="#gift">선물 전체</a>')}${cards(list.filter((p) => p.gift))}</section>`,
+    all: () =>
+      `<section class="section" data-home="all">${sectionHead("전체 상품", `${list.length}가지`)}${cards(list)}</section>`,
+  };
   main.innerHTML = `<p class="intro wrap">말차 디저트, 프랑스 버터, 실론 홍차, 직접 구운 파운드. 오후의 차 한 상에 올릴 것들을 고르는 편집숍</p>
-  ${hero(merch.sets[0])}<div class="wrap">
-  <section class="section" id="sets">${sectionHead("오늘의 오후 한 상", "차 한 잔 옆에 함께 두면 좋은 것끼리, 브랜드를 넘나들어 골랐습니다.")}<div class="sets">${merch.sets.map(setCard).join("")}</div></section>
-  <section class="section" id="brands">${sectionHead("브랜드", "말차 디저트와 베이크는 오후상점이 직접 만들고, 버터와 홍차는 산지에서 들여옵니다.")}<div class="brands">${brands.map(brandTile).join("")}</div></section>
-  <section class="section">${sectionHead("선물하기 좋은", "상온으로 오래 두고 나눠 먹기 좋은 상자와 틴. 쇼핑백을 함께 보내 드립니다.", '<a class="more" href="#gift">선물 전체</a>')}${cards(list.filter((p) => p.gift))}</section>
-  <section class="section">${sectionHead("전체 상품", `${list.length}가지`)}${cards(list)}</section></div>`;
+  ${hero()}<div class="wrap">${merch.layout.map((id) => sections[id]?.() || "").join("")}</div>`;
   for (const button of main.querySelectorAll("[data-set]"))
     button.onclick = () =>
       addSet(

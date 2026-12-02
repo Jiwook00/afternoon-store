@@ -58,7 +58,7 @@
  * @property {number} total
  */
 
-/** @typedef {"sets" | "pairs" | "blurbs" | "badges" | "order"} MerchKind */
+/** @typedef {"sets" | "pairs" | "blurbs" | "badges" | "order" | "banner" | "layout"} MerchKind */
 
 /**
  * @typedef {object} MerchSet
@@ -69,7 +69,25 @@
  */
 
 /**
+ * @typedef {object} MerchBanner
+ * @property {string} title 1~30자
+ * @property {string} line 1~60자
+ * @property {string} image bannerImages의 id
+ * @property {string} link "sets"(오늘의 오후 한 상 목록) 또는 상품 id
+ */
+
+/**
+ * @typedef {object} BannerImage
+ * @property {string} id
+ * @property {string} label 관리자에 보이는 이름
+ * @property {string} src 가로 사진
+ * @property {string} [mobile] 휴대폰용 세로 사진
+ */
+
+/**
  * @typedef {object} Merch
+ * @property {MerchBanner | null} banner null이면 첫 번째 한 상을 따른다
+ * @property {string[]} layout 홈 영역 순서(homeSections의 id)
  * @property {MerchSet[]} sets
  * @property {Record<string, string[]>} pairs
  * @property {Record<string, string>} blurbs
@@ -77,7 +95,7 @@
  * @property {string[]} order
  */
 
-/** @typedef {MerchSet[] | string[] | string} MerchValue */
+/** @typedef {MerchSet[] | MerchBanner | string[] | string} MerchValue */
 /** @typedef {{ kind: string, key: string, value: unknown }} MerchRow */
 
 export const shopName = { name: "오후상점", english: "Afternoon Store" };
@@ -346,13 +364,59 @@ export function quote(lines) {
 //   blurbs key 상품 id     value 한 줄 소개 문자열(1~50자)
 //   badges key 상품 id     value badgeOptions 중 하나, 또는 ""(배지 없음)
 //   order  key "all"       value [상품 id] 진열 순서(빠진 상품은 기본 순서대로 뒤에 붙인다)
+//   banner key "all"       value { title, line, image, link } 홈 배너. 행이 없으면 첫 번째 한 상을 따른다
+//   layout key "all"       value [홈 영역 id] 영역 순서(빠진 영역은 기본 순서대로 뒤에 붙인다)
 /** @type {MerchKind[]} */
-export const merchKinds = ["sets", "pairs", "blurbs", "badges", "order"];
+export const merchKinds = [
+  "sets",
+  "pairs",
+  "blurbs",
+  "badges",
+  "order",
+  "banner",
+  "layout",
+];
 /** @type {string[]} */
 export const badgeOptions = ["신상품", "선물 추천", "한정"];
 
+// 홈 배너에 고를 수 있는 준비된 가로 사진. 이미지 업로드는 받지 않는다.
+/** @type {BannerImage[]} */
+export const bannerImages = [
+  {
+    id: "home",
+    label: "오후의 차 한 상 (홈 기본 사진)",
+    src: "/img/home/hero.jpg",
+    mobile: "/img/home/hero-m.jpg",
+  },
+  .../** @type {[string, string][]} */ ([
+    ["matcha-earl-grey", "말차와 얼 그레이"],
+    ["butter-table", "버터를 가장 맛있게"],
+    ["gift-tins", "선물하기 좋은 오후"],
+  ]).map(([id, title]) => ({
+    id: "set-" + id,
+    label: `한 상 사진 · ${title}`,
+    src: imagePath.set(id),
+  })),
+  ...brands.map((b) => ({
+    id: "brand-" + b.id,
+    label: `${b.name} 브랜드 사진`,
+    src: imagePath.brand(b.id),
+    mobile: imagePath.brand(b.id).replace(/\.jpg$/, "-m.jpg"),
+  })),
+];
+// 홈에서 위치를 바꿀 수 있는 영역. 상단 소개와 배너는 맨 위에 고정이다.
+/** @type {{ id: string, label: string }[]} */
+export const homeSections = [
+  { id: "sets", label: "오늘의 오후 한 상" },
+  { id: "brands", label: "브랜드" },
+  { id: "gift", label: "선물하기 좋은" },
+  { id: "all", label: "전체 상품" },
+];
+
 /** @type {Merch} */
 export const merchDefaults = {
+  banner: null,
+  layout: homeSections.map((s) => s.id),
   sets: [
     {
       id: "matcha-earl-grey",
@@ -452,6 +516,40 @@ const field = (value, name) =>
     : undefined;
 
 /**
+ * 고른 id를 앞에 두고 빠진 것은 기본 순서대로 뒤에 붙인다. 모르는 id와 중복은 버린다
+ * @param {unknown[]} value
+ * @param {string[]} all 기본 순서
+ * @returns {string[]}
+ */
+function ordered(value, all) {
+  const ids = value.filter(
+    /** @returns {id is string} */ (id) =>
+      typeof id === "string" && all.includes(id),
+  );
+  const listed = ids.filter((id, i) => ids.indexOf(id) === i);
+  return [...listed, ...all.filter((id) => !listed.includes(id))];
+}
+
+/**
+ * @param {unknown} value
+ * @returns {MerchBanner | undefined}
+ */
+function cleanBanner(value) {
+  const title = text(field(value, "title"), 30);
+  const line = text(field(value, "line"), 60);
+  const image = field(value, "image");
+  const link = field(value, "link");
+  if (
+    !title ||
+    !line ||
+    !bannerImages.some((i) => i.id === image) ||
+    !(link === "sets" || isProductId(link))
+  )
+    return;
+  return { title, line, image: /** @type {string} */ (image), link };
+}
+
+/**
  * @param {unknown} set
  * @returns {MerchSet | undefined}
  */
@@ -499,13 +597,13 @@ export function cleanMerch(kind, key, value) {
   }
   if (kind === "order") {
     if (key !== "all" || !Array.isArray(value)) return;
-    const ids = /** @type {unknown[]} */ (value).filter(isProductId);
-    const listed = ids.filter((id, i) => ids.indexOf(id) === i);
-    return [
-      ...listed,
-      ...merchDefaults.order.filter((id) => !listed.includes(id)),
-    ];
+    return ordered(value, merchDefaults.order);
   }
+  if (kind === "layout") {
+    if (key !== "all" || !Array.isArray(value)) return;
+    return ordered(value, merchDefaults.layout);
+  }
+  if (kind === "banner") return key === "all" ? cleanBanner(value) : undefined;
   if (!productIds.has(key)) return;
   if (kind === "pairs") {
     if (!Array.isArray(value)) return;
@@ -539,6 +637,9 @@ export function mergeMerch(rows = []) {
     if (clean === undefined) continue;
     if (kind === "sets") merged.sets = /** @type {MerchSet[]} */ (clean);
     else if (kind === "order") merged.order = /** @type {string[]} */ (clean);
+    else if (kind === "layout") merged.layout = /** @type {string[]} */ (clean);
+    else if (kind === "banner")
+      merged.banner = /** @type {MerchBanner} */ (clean);
     else if (kind === "pairs")
       merged.pairs[key] = /** @type {string[]} */ (clean);
     else if (kind === "blurbs")
@@ -551,6 +652,22 @@ export function mergeMerch(rows = []) {
     Object.entries(merged.badges).filter(([, badge]) => badge),
   );
   return merged;
+}
+
+// 홈 배너로 보일 값. 배너를 따로 편성하지 않았으면 첫 번째 한 상의 제목·소개, 홈 사진, 한 상 목록 연결이다.
+/**
+ * @param {Pick<Merch, "banner" | "sets">} merch
+ * @returns {MerchBanner}
+ */
+export function bannerOf(merch) {
+  if (merch.banner) return merch.banner;
+  const first = merch.sets[0];
+  return {
+    title: first?.title ?? shopName.name,
+    line: first?.line ?? "",
+    image: "home",
+    link: "sets",
+  };
 }
 
 // ── 샘플 주문서 ──────────────────────────────────────────────────────────

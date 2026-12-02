@@ -374,3 +374,160 @@ describe("E 범위·기록", () => {
     await cs.get("merch/log").expect(403);
   });
 });
+
+interface HomeView extends MerchView {
+  banner: { title: string; line: string; image: string; link: string } | null;
+  layout: string[];
+}
+const homeOf = async (session: string) =>
+  (await shopClient(t.app, session).get("merch").expect(200)).body as HomeView;
+const BANNER = {
+  title: "  버터를 바르는 오후  ",
+  line: "르 블랑 발효 버터를 파운드에 얇게",
+  image: "brand-le-blanc",
+  link: "butter",
+};
+const banner = (value: unknown): Change => ({
+  kind: "banner",
+  key: "all",
+  value,
+});
+const layout = (value: unknown): Change => ({
+  kind: "layout",
+  key: "all",
+  value,
+});
+const DEFAULT_LAYOUT = ["sets", "brands", "gift", "all"];
+
+describe("F14 홈 편성 저장 계약", () => {
+  it("F14 편성값이 없는 체험은 배너 없음(첫 한 상을 따름)과 기본 영역 순서", async () => {
+    const view = await homeOf(randomUUID());
+    expect(view.banner).toBeNull();
+    expect(view.layout).toEqual(DEFAULT_LAYOUT);
+  });
+
+  it("F14 배너 문구·준비된 이미지·연결 상품을 정리해 저장한다", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [banner(BANNER)]).expect(201);
+    expect((await homeOf(md.session)).banner).toEqual({
+      ...BANNER,
+      title: "버터를 바르는 오후",
+    });
+  });
+
+  it("F14 배너 연결은 '오늘의 오후 한 상' 목록도 고를 수 있다", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [banner({ ...BANNER, link: "sets" })]).expect(201);
+    expect((await homeOf(md.session)).banner?.link).toBe("sets");
+  });
+
+  it("F14 준비되지 않은 이미지, 없는 상품, 빈 문구, 31자 제목의 배너는 400", async () => {
+    const md = await openAdmin(t.app, "MD");
+    for (const value of [
+      { ...BANNER, image: "https://example.com/a.jpg" },
+      { ...BANNER, image: "/img/products/tea.jpg" },
+      { ...BANNER, link: "no-such-product" },
+      { ...BANNER, title: "  " },
+      { ...BANNER, title: "가".repeat(31) },
+      { ...BANNER, line: "가".repeat(61) },
+      "말차와 얼 그레이",
+    ])
+      await save(md, [banner(value)]).expect(400);
+    await save(md, [{ kind: "banner", key: "jam", value: BANNER }]).expect(400);
+    expect((await homeOf(md.session)).edits).toHaveLength(0);
+  });
+
+  it("F14 영역 순서는 고른 앞부분 뒤에 나머지를 기본 순서로 붙인다", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [layout(["brands", "nope", "brands"])]).expect(201);
+    expect((await homeOf(md.session)).layout).toEqual([
+      "brands",
+      "sets",
+      "gift",
+      "all",
+    ]);
+  });
+
+  it("F14 배너·한 상·영역 순서·진열 순서를 한 번에 저장하고 하나라도 틀리면 아무것도 저장하지 않는다", async () => {
+    const md = await openAdmin(t.app, "MD");
+    const sets = merchDefaults.sets.map((set, i) =>
+      i === 0
+        ? { ...set, items: ["tea/ten", "matcha-financier/box4", "jam/small"] }
+        : set,
+    );
+    await save(md, [
+      banner(BANNER),
+      { kind: "sets", key: "all", value: sets },
+      layout(["all", "sets"]),
+      banner({ ...BANNER, image: "nope" }),
+    ]).expect(400);
+    expect((await homeOf(md.session)).edits).toHaveLength(0);
+
+    await save(md, [
+      banner(BANNER),
+      { kind: "sets", key: "all", value: sets },
+      layout(["all", "sets"]),
+    ]).expect(201);
+    const view = await homeOf(md.session);
+    expect(view.sets[0]?.items).toEqual([
+      "tea/ten",
+      "matcha-financier/box4",
+      "jam/small",
+    ]);
+    expect(view.layout).toEqual(["all", "sets", "brands", "gift"]);
+    expect(view.edits.map((e) => e.kind).sort()).toEqual([
+      "banner",
+      "layout",
+      "sets",
+    ]);
+  });
+
+  it("F14 기본 영역 순서로 저장하면 행을 지운다", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [layout(["brands"])]).expect(201);
+    await save(md, [layout(DEFAULT_LAYOUT)]).expect(201);
+    expect((await homeOf(md.session)).edits).toHaveLength(0);
+  });
+
+  it("F14 배너와 영역 순서를 따로 되돌린다", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [banner(BANNER), layout(["brands"])]).expect(201);
+    await reset(md, { targets: [{ kind: "banner", key: "all" }] }).expect(201);
+    let view = await homeOf(md.session);
+    expect(view.banner).toBeNull();
+    expect(view.layout[0]).toBe("brands");
+    await reset(md, { targets: [{ kind: "layout", key: "all" }] }).expect(201);
+    view = await homeOf(md.session);
+    expect(view.layout).toEqual(DEFAULT_LAYOUT);
+    const log = (await md.get("merch/log").expect(200)).body as LogRow[];
+    expect(log.slice(0, 2).map((l) => `${l.kind}:${l.action}`)).toEqual([
+      "layout:reset",
+      "banner:reset",
+    ]);
+  });
+
+  it("F14 이전 형식의 배너·영역 순서 행은 건너뛰고 기본 배치를 쓴다", async () => {
+    const session = randomUUID();
+    await t.pool.query(
+      `INSERT INTO shop_merch(session,kind,key,value,updated_by) VALUES
+       ($1,'banner','all',$2,'MD'),($1,'layout','all',$3,'MD')`,
+      [
+        session,
+        JSON.stringify({ title: "옛 배너", image: "/img/home/hero.jpg" }),
+        JSON.stringify("brands"),
+      ],
+    );
+    const view = await homeOf(session);
+    expect(view.banner).toBeNull();
+    expect(view.layout).toEqual(DEFAULT_LAYOUT);
+    expect(view.edits).toHaveLength(0);
+  });
+
+  it("F14 다른 체험 공간의 홈 편성은 기본값 그대로", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [banner(BANNER), layout(["brands"])]).expect(201);
+    const other = await homeOf(randomUUID());
+    expect(other.banner).toBeNull();
+    expect(other.layout).toEqual(DEFAULT_LAYOUT);
+  });
+});
