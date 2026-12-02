@@ -456,6 +456,7 @@ input[type="radio"] {
 }
 .lead,
 .roleCard,
+.orderDesk,
 dialog {
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -477,7 +478,139 @@ dialog h2 {
   margin: 0;
   font-weight: 600;
 }
+/* ── CS 주문(F12) ─────────────────────────────────── */
+#message[data-state="busy"]::before {
+  content: "◌ ";
+}
+#message[data-state="error"] {
+  color: var(--danger);
+}
+#message[data-state="done"] {
+  color: var(--ok);
+}
+.orderDesk {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.orderList h1 {
+  margin-bottom: var(--space-4);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.filters input[type="search"] {
+  width: 12rem;
+}
+label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  cursor: pointer;
+}
+.count {
+  margin-block: var(--space-4) 0;
+  font-size: var(--text-sm);
+}
+.orderPicks {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line-strong);
+}
+.orderPick {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  text-align: left;
+}
+.orderPick[aria-current="true"] {
+  background: var(--paper-alt);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+.empty p {
+  margin-block: var(--space-4) var(--space-2);
+  color: var(--ink-soft);
+}
+.placeholder {
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-soft);
+}
+.orderDetail {
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--line-strong);
+}
+.orderDetail h2 {
+  margin-top: var(--space-4);
+}
+.orderDetail h3 {
+  margin-block: var(--space-5) var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.orderDetail p {
+  margin-block: var(--space-1);
+}
+.orderDetail .flag {
+  color: var(--warn);
+  font-weight: 600;
+}
+.packing {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.packing li {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--line-strong);
+  font-weight: 600;
+}
+.packing li + li {
+  margin-top: var(--space-1);
+}
+.packing [data-kind="cold"] {
+  border-color: var(--cold);
+  color: var(--cold);
+}
+.packing [data-kind="gift"] {
+  border-color: var(--warn);
+}
+.orderDetail .result {
+  padding: var(--space-2) var(--space-3);
+  background: var(--paper-alt);
+  color: var(--ok);
+  font-weight: 600;
+}
+.orderDetail .result::before {
+  content: "✓ ";
+}
+.orderDetail .actions {
+  margin-top: var(--space-3);
+}
 @media (max-width: 760px) {
+  .orderDesk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .orderDesk.open .orderList,
+  .placeholder {
+    display: none;
+  }
+  .orderDetail {
+    padding: var(--space-4) 0 0;
+    border: 0;
+  }
   .roleCards {
     grid-template-columns: minmax(0, 1fr);
   }

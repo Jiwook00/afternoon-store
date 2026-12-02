@@ -40,9 +40,8 @@ test("F3 CS가 배송을 처리하면 상점 주문 내역이 배송중이 된�
   await expect(page.getByText(orderId)).toBeVisible();
 
   await page.getByRole("button", { name: "배송 준비 시작" }).click();
-  await expect(
-    page.getByText("배송준비중", { exact: false }).first(),
-  ).toBeVisible();
+  // 목록이 상세 옆(390px은 숨김)에 함께 있으므로 상세의 상태 줄을 본다
+  await expect(page.getByText("주문 상태 배송준비중")).toBeVisible();
   await page
     .getByRole("button", { name: "샘플 송장 등록 · 배송 시작" })
     .click();
