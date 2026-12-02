@@ -222,7 +222,26 @@ export const imagePath = {
  * @property {[string, string][]} hours [이름, 시간] 한국 시간
  * @property {StoreSpot[]} spots
  * @property {StoreActivity[]} activities
+ * @property {PickupRule} pickup
  */
+
+/**
+ * @typedef {object} PickupRule 픽업 시간 규칙(한국 시간). 매장 페이지의 픽업 시간 문구도 이 값으로 만든다
+ * @property {string} first 첫 픽업 시간 "HH:MM"
+ * @property {string} last 마지막 픽업 시간 "HH:MM"
+ * @property {number} step 간격(분)
+ * @property {number} lead 주문 시각부터 고를 수 있는 가장 이른 시간까지(분)
+ * @property {number} days 오늘부터 고를 수 있는 날 수(2 = 오늘·내일)
+ */
+
+/** @type {PickupRule} */
+const teaHousePickup = {
+  first: "11:30",
+  last: "19:30",
+  step: 30,
+  lead: 60,
+  days: 2,
+};
 
 /** @type {Store[]} */
 export const stores = [
@@ -234,7 +253,10 @@ export const stores = [
     hours: [
       ["매장", "매일 11:00~20:00"],
       ["시음", "12:00~19:00 · 예약"],
-      ["픽업", "11:30~19:30 · 30분 단위"],
+      [
+        "픽업",
+        `${teaHousePickup.first}~${teaHousePickup.last} · ${teaHousePickup.step}분 단위`,
+      ],
     ],
     spots: [
       {
@@ -269,12 +291,16 @@ export const stores = [
         detail:
           "웹에서 주문할 때 받을 시간을 고르고, 그 시간에 픽업 선반에서 받습니다. 주문한 시각 1시간 뒤부터 오늘과 내일 중에 고릅니다.",
         facts: [
-          ["시간", "11:30~19:30, 30분 단위"],
+          [
+            "시간",
+            `${teaHousePickup.first}~${teaHousePickup.last}, ${teaHousePickup.step}분 단위`,
+          ],
           ["배송비", "없음"],
         ],
         action: "매장 픽업 주문",
       },
     ],
+    pickup: teaHousePickup,
   },
 ];
 
@@ -290,6 +316,54 @@ for (const s of stores)
  */
 export function store(id) {
   return stores.find((s) => s.id === id);
+}
+
+/**
+ * 이 매장에서 받을 수 있는 상품인가. 상품의 브랜드에 매장 자리가 있으면 받을 수 있다(결정 022)
+ * @param {Pick<Store, "brands">} s
+ * @param {Pick<ProductBase, "brand">} product
+ */
+export function canPickup(s, product) {
+  return s.brands.includes(product.brand);
+}
+
+const KST = 9 * 60 * 60_000;
+/** @param {number} n */
+const pad = (n) => String(n).padStart(2, "0");
+/** @param {string} hhmm */
+const minutesOf = (hhmm) =>
+  Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/**
+ * 지금 고를 수 있는 픽업 시간, 이른 순. 값은 한국 시간 "YYYY-MM-DDTHH:mm+09:00"이다.
+ * 주문 시각은 분 단위로 본다(18:30:59 주문도 18:30 주문이라 19:30을 고를 수 있다).
+ * 서버는 받은 픽업 시간이 이 목록에 있는지로 검사한다. 화면과 서버가 같은 함수를 쓴다.
+ * @param {Pick<Store, "pickup">} s
+ * @param {Date} now
+ * @returns {string[]}
+ */
+export function pickupSlots(s, now) {
+  const { first, last, step, lead, days } = s.pickup;
+  const minute = Math.floor(now.getTime() / 60_000) * 60_000;
+  // 한국 시간의 날짜를 UTC 읽기 함수로 꺼낸다
+  const today = new Date(minute + KST);
+  /** @type {string[]} */
+  const slots = [];
+  for (let d = 0; d < days; d++) {
+    const midnight = Date.UTC(
+      today.getUTCFullYear(),
+      today.getUTCMonth(),
+      today.getUTCDate() + d,
+    );
+    for (let m = minutesOf(first); m <= minutesOf(last); m += step) {
+      if (midnight + m * 60_000 - KST < minute + lead * 60_000) continue;
+      const day = new Date(midnight);
+      slots.push(
+        `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}T${pad(Math.floor(m / 60))}:${pad(m % 60)}+09:00`,
+      );
+    }
+  }
+  return slots;
 }
 
 /**
@@ -457,15 +531,20 @@ export function brand(id) {
 
 /**
  * 주문 금액. 서버는 화면이 보낸 금액을 믿지 않고 이 함수로 다시 계산한다.
+ * 매장 픽업이면 배송비가 없다.
  * @param {QuoteLine[]} lines
+ * @param {{ pickup?: boolean }} [receive]
  * @returns {Quote}
  */
-export function quote(lines) {
+export function quote(lines, receive = {}) {
   const subtotal = lines.reduce(
     (sum, line) => sum + line.variant.price * line.qty,
     0,
   );
-  const fee = subtotal && subtotal < shipping.threshold ? shipping.fee : 0;
+  const fee =
+    !receive.pickup && subtotal && subtotal < shipping.threshold
+      ? shipping.fee
+      : 0;
   return { subtotal, fee, total: subtotal + fee };
 }
 
