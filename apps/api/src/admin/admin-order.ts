@@ -1,4 +1,4 @@
-import { skus, type ReceiptItem } from "../shop/catalog";
+import { skus, type Pickup, type ReceiptItem } from "../shop/catalog";
 
 /** `shop_orders` 한 행 */
 export interface OrderRow {
@@ -16,7 +16,14 @@ export interface OrderRow {
     total: number;
     giftBag?: boolean;
     items: ReceiptItem[];
+    /** 매장 픽업 주문만 있다. 없으면 배송 주문 */
+    pickup?: Pickup;
   };
+}
+
+/** 픽업 주문이면 매장에서 받는다(출고 대기가 아니라 픽업 준비로 센다) */
+export function isPickup(order: Pick<OrderRow, "receipt">): boolean {
+  return order.receipt.pickup !== undefined;
 }
 
 /** 냉장 상품이 하나라도 있으면 냉장 포장 대상이다. 분류는 주문의 SKU를 카탈로그와 대조한다 */

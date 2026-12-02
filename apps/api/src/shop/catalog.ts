@@ -36,6 +36,12 @@ export interface ReceiptItem {
   qty: number;
 }
 
+/** 픽업 주문의 영수증 필드. 시간은 한국 시간 "YYYY-MM-DDTHH:mm+09:00" */
+export interface Pickup {
+  store: string;
+  at: string;
+}
+
 export type OrderQuote = Quote & { items: ReceiptItem[] };
 
 const MAX_QTY = 999;
