@@ -246,7 +246,10 @@ function home(anchor) {
     all: () =>
       `<section class="section" data-home="all">${sectionHead("전체 상품", `${list.length}가지`)}${cards(list)}</section>`,
   };
-  main.innerHTML = `<p class="intro wrap">말차 디저트, 프랑스 버터, 실론 홍차, 직접 구운 파운드. 오후의 차 한 상에 올릴 것들을 고르는 편집숍</p>
+  main.innerHTML = `<div class="intro wrap">
+    <p>말차 디저트, 프랑스 버터, 실론 홍차, 직접 구운 파운드. 오후의 차 한 상에 올릴 것들을 고르는 편집숍</p>
+    <a href="https://github.com/Jiwook00/afternoon-store#처음-보신다면">코드·설계 보기 (GitHub)</a>
+  </div>
   ${hero()}<div class="wrap">${merch.layout.map((id) => sections[id]?.() || "").join("")}</div>`;
   for (const button of main.querySelectorAll("[data-set]"))
     button.onclick = () =>
@@ -1031,12 +1034,10 @@ window.addEventListener("storage", (e) => {
   if (!e.key || e.key === storageKey || e.key === updateKey) void render(true);
 });
 
-const freshStart = document.querySelector("#freshStart");
-const freshHost = document.querySelector(".shopFoot .wrap");
-if (freshStart && freshHost) {
+for (const trigger of document.querySelectorAll("button[data-fresh-start]")) {
   mountFreshStart({
-    trigger: freshStart,
-    host: freshHost,
+    trigger,
+    host: trigger.parentElement,
     note: "확인하면 홈으로 이동합니다.",
     to: "/",
   });

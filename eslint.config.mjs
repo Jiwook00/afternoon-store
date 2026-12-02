@@ -13,6 +13,7 @@ export default defineConfig(
       "**/.vercel/**",
       "test-results/**",
       "playwright-report/**",
+      "floorplan/**",
     ],
   },
   js.configs.recommended,
