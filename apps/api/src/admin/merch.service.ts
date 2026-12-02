@@ -138,10 +138,9 @@ function defaultOf(base: Merch, kind: string, key: string): unknown {
   if (kind === "sets" || kind === "order" || kind === "layout")
     return base[kind];
   if (kind === "banner") return base.banner;
-  const byProduct = base[kind as "pairs" | "blurbs" | "badges"] as Record<
-    string,
-    unknown
-  >;
+  const byProduct = base[
+    kind as "pairs" | "detail" | "blurbs" | "badges"
+  ] as Record<string, unknown>;
   return byProduct[key] ?? "";
 }
 

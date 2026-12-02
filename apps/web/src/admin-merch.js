@@ -112,6 +112,7 @@ const pick = (m) => ({
   sets: clone(m.sets),
   order: clone(m.order),
   pairs: clone(m.pairs),
+  detail: clone(m.detail),
   blurbs: clone(m.blurbs),
   badges: Object.fromEntries(products.map((p) => [p.id, m.badges[p.id] ?? ""])),
 });

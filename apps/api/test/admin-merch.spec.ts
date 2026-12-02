@@ -531,3 +531,131 @@ describe("F14 홈 편성 저장 계약", () => {
     expect(other.layout).toEqual(DEFAULT_LAYOUT);
   });
 });
+
+interface DetailView extends MerchView {
+  detail: Record<string, string[]>;
+}
+const detailOf = async (session: string) =>
+  (await shopClient(t.app, session).get("merch").expect(200))
+    .body as DetailView;
+const detail = (key: string, value: unknown): Change => ({
+  kind: "detail",
+  key,
+  value,
+});
+const DEFAULT_DETAIL = ["pairs", "story"];
+
+describe("F15 상품 상세 편성 저장 계약", () => {
+  it("F15 편성값이 없는 체험은 모든 상품이 기본 배치(연결 상품 → 브랜드 이야기)", async () => {
+    const view = await detailOf(randomUUID());
+    expect(Object.keys(view.detail).sort()).toEqual([...PRODUCT_IDS].sort());
+    for (const id of PRODUCT_IDS)
+      expect(view.detail[id]).toEqual(DEFAULT_DETAIL);
+  });
+
+  it("F15 순서를 바꾸거나 영역을 숨기면 저장한 상품에만 반영된다", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [
+      detail("butter", ["story", "pairs"]),
+      detail("jam", ["pairs"]),
+    ]).expect(201);
+    const view = await detailOf(md.session);
+    expect(view.detail["butter"]).toEqual(["story", "pairs"]);
+    expect(view.detail["jam"]).toEqual(["pairs"]);
+    expect(view.detail["cake"]).toEqual(DEFAULT_DETAIL);
+  });
+
+  it("F15 두 영역을 모두 숨길 수 있다(빈 배열)", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [detail("tea", [])]).expect(201);
+    expect((await detailOf(md.session)).detail["tea"]).toEqual([]);
+  });
+
+  it("F15 모르는 영역, 중복, 배열이 아닌 값, 없는 상품, 구매 영역은 400", async () => {
+    const md = await openAdmin(t.app, "MD");
+    for (const change of [
+      detail("butter", ["story", "nope"]),
+      detail("butter", ["story", "story"]),
+      detail("butter", "story"),
+      detail("butter", ["buy", "pairs", "story"]),
+      detail("nope", DEFAULT_DETAIL),
+      detail("all", DEFAULT_DETAIL),
+    ])
+      await save(md, [change]).expect(400);
+    expect((await detailOf(md.session)).edits).toHaveLength(0);
+  });
+
+  it("F15 기본 배치로 저장하면 행을 지운다", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [detail("butter", ["story"])]).expect(201);
+    await save(md, [detail("butter", DEFAULT_DETAIL)]).expect(201);
+    expect((await detailOf(md.session)).edits).toHaveLength(0);
+  });
+
+  it("F15 연결 상품과 배치를 한 번에 저장하고 하나라도 틀리면 아무것도 저장하지 않는다", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [
+      { kind: "pairs", key: "butter", value: ["jam"] },
+      detail("butter", ["story", "pairs"]),
+      detail("butter-cookie", ["nope"]),
+    ]).expect(400);
+    let view = await detailOf(md.session);
+    expect(view.edits).toHaveLength(0);
+    await save(md, [
+      { kind: "pairs", key: "butter", value: ["jam"] },
+      detail("butter", ["story", "pairs"]),
+    ]).expect(201);
+    view = await detailOf(md.session);
+    expect(view.pairs["butter"]).toEqual(["jam"]);
+    expect(view.detail["butter"]).toEqual(["story", "pairs"]);
+  });
+
+  it("F15 ‘이 상품 배치 되돌리기’는 그 상품의 배치·연결 상품만 기본값으로 돌린다", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [
+      detail("butter", ["story"]),
+      { kind: "pairs", key: "butter", value: ["jam"] },
+      detail("jam", ["story", "pairs"]),
+      blurb("butter", "버터 새 소개"),
+    ]).expect(201);
+    await reset(md, {
+      targets: [
+        { kind: "detail", key: "butter" },
+        { kind: "pairs", key: "butter" },
+      ],
+    }).expect(201);
+    const view = await detailOf(md.session);
+    expect(view.detail["butter"]).toEqual(DEFAULT_DETAIL);
+    expect(view.pairs["butter"]).toEqual(merchDefaults.pairs["butter"]);
+    expect(view.detail["jam"]).toEqual(["story", "pairs"]);
+    expect(view.blurbs["butter"]).toBe("버터 새 소개");
+    const log = (await md.get("merch/log").expect(200)).body as LogRow[];
+    expect(
+      log
+        .slice(0, 2)
+        .map((l) => `${l.kind}/${l.key}:${l.action}`)
+        .sort(),
+    ).toEqual(["detail/butter:reset", "pairs/butter:reset"]);
+  });
+
+  it("F15 이전 형식의 배치 행은 건너뛰고 기본 배치를 쓴다", async () => {
+    const session = randomUUID();
+    await t.pool.query(
+      `INSERT INTO shop_merch(session,kind,key,value,updated_by) VALUES
+       ($1,'detail','butter',$2,'MD'),($1,'detail','jam',$3,'MD')`,
+      [session, JSON.stringify({ order: ["story"] }), JSON.stringify(["buy"])],
+    );
+    const view = await detailOf(session);
+    expect(view.detail["butter"]).toEqual(DEFAULT_DETAIL);
+    expect(view.detail["jam"]).toEqual(DEFAULT_DETAIL);
+    expect(view.edits).toHaveLength(0);
+  });
+
+  it("F15 다른 체험 공간의 상품 상세 배치는 기본값 그대로", async () => {
+    const md = await openAdmin(t.app, "MD");
+    await save(md, [detail("butter", ["story"])]).expect(201);
+    expect((await detailOf(randomUUID())).detail["butter"]).toEqual(
+      DEFAULT_DETAIL,
+    );
+  });
+});
