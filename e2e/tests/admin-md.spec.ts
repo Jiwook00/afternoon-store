@@ -21,7 +21,7 @@ test("F5 MD가 옵션 재고를 0으로 바꾸면 열려 있던 상점 탭이 �
   const admin = await context.newPage();
   await admin.goto("/admin.html");
   await signIn(admin, "MD");
-  await admin.getByRole("button", { name: "상품·재고" }).click();
+  await admin.getByRole("button", { name: "상품 관리" }).click();
   await admin
     .getByRole("button", { name: "말차 바움쿠헨 3개입 상자 수정" })
     .click();
@@ -60,9 +60,10 @@ test("F6 MD가 편성 제목·배지·진열 순서를 바꾸면 상점에 바�
   const admin = await context.newPage();
   await admin.goto("/admin.html");
   await signIn(admin, "MD");
-  await admin.getByRole("button", { name: "편성", exact: true }).click();
+  await admin.getByRole("button", { name: "홈 편성", exact: true }).click();
 
   // 오늘의 오후 한 상: 첫 세트 제목
+  await admin.getByRole("tab", { name: /^오늘의 오후 한 상/ }).click();
   await admin.getByRole("textbox", { name: /^제목/ }).first().fill(newTitle);
   // 상품 진열: 얼 그레이를 한 칸 올리고, 발효 버터에 배지를 단다
   await admin.getByRole("tab", { name: /상품 진열·문구/ }).click();
@@ -75,7 +76,7 @@ test("F6 MD가 편성 제목·배지·진열 순서를 바꾸면 상점에 바�
     .click();
   await admin.getByRole("radio", { name: "한정" }).check();
   await check(admin, "admin-before-save");
-  await admin.getByRole("button", { name: "저장", exact: true }).click();
+  await admin.getByRole("button", { name: "홈 편성 저장" }).click();
   await expect(admin.getByText(/건을 저장했습니다/)).toBeVisible();
   await check(admin, "admin-saved");
 

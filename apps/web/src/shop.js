@@ -1,6 +1,6 @@
 // 오후상점 상점 화면.
 // - 판매 조건(가격·옵션·온도대)은 @afternoon/catalog, 재고·판매 상태·주문은 상점 세션 API(/api/shop/view).
-// - 편성(오후 한 상, 함께 곁들이면 좋은, 한 줄 소개, 배지, 진열 순서)은 편성 API(/api/shop/merch)에서 읽는다.
+// - 편성(배너, 오후 한 상, 홈 영역 순서, 함께 곁들이면 좋은, 한 줄 소개, 배지, 진열 순서)은 편성 API(/api/shop/merch)에서 읽는다.
 //   하드코딩하지 않으므로 관리자에서 MD가 바꾸면 상점에 그대로 반영된다.
 // - 이미지는 public/img/에 파일이 있으면 보이고, 없으면 브랜드 바탕색 판이 남는다.
 import {
@@ -20,6 +20,9 @@ import {
   deliveryNotes,
   imagePath,
   merchDefaults,
+  detailSections,
+  bannerOf,
+  bannerImages,
 } from "@afternoon/catalog";
 
 const main = document.querySelector("main");
@@ -47,6 +50,12 @@ const strength = { level1: "#c9d3a3", level3: "#8fa25e", level5: "#4f6a35" };
 
 let lines = [];
 let merch = structuredClone(merchDefaults);
+// 관리자 홈·상품 상세 편성의 미리보기(/?preview). 관리자 창이 보낸 저장 전 초안을 저장된 편성 대신 쓰고, 같은 코드로 그린다.
+// 미리보기 안의 링크·버튼은 움직이지 않고 Tab으로도 들어가지 않는다.
+const preview =
+  new URLSearchParams(location.search).has("preview") &&
+  window.parent !== window;
+let draftMerch = null;
 
 const productById = (id) => products.find((p) => p.id === id);
 const brandOf = (p) => brands.find((b) => b.id === p.brand);
@@ -175,11 +184,22 @@ function amounts(r, totalLabel = "결제 금액") {
 }
 
 // ── 홈 ──────────────────────────────────────────────────────────────────
-function hero(set) {
-  if (!set) return "";
-  const items = set.items.map(sku).filter((x) => x.product);
-  return `<section class="hero" aria-label="오늘의 오후 한 상"><div class="heroVisual"><div class="panels">${items.map((x) => art(x.product)).join("")}</div>${photo("/img/home/hero.jpg", "/img/home/hero-m.jpg")}</div>
-  <div class="heroText"><span class="eyebrow">오늘의 오후 한 상</span><h1>${esc(set.title)}</h1><p>${esc(set.line)}</p><a class="more" href="#sets">한 상 보기</a></div></section>`;
+// 배너는 MD가 고른 문구·준비된 사진·연결 상품. 따로 편성하지 않았으면 첫 번째 한 상을 따른다(bannerOf).
+// 연결 상품이 숨김이면 한 상 목록으로 연결한다.
+function hero() {
+  const banner = bannerOf(merch);
+  const linked = productById(banner.link);
+  const product = linked && linked.sale !== "숨김" ? linked : null;
+  const image =
+    bannerImages.find((i) => i.id === banner.image) || bannerImages[0];
+  const panels = product
+    ? [product]
+    : (merch.sets[0]?.items || [])
+        .map(sku)
+        .filter((x) => x.product)
+        .map((x) => x.product);
+  return `<section class="hero" aria-label="홈 배너" data-image="${esc(image.id)}"><div class="heroVisual"><div class="panels">${panels.map(art).join("")}</div>${photo(image.src, image.mobile)}</div>
+  <div class="heroText"><span class="eyebrow">${product ? brandOf(product).name : "오늘의 오후 한 상"}</span><h1>${esc(banner.title)}</h1><p>${esc(banner.line)}</p><a class="more" href="${product ? "#product/" + product.id : "#sets"}">${product ? "상품 보기" : "한 상 보기"}</a></div></section>`;
 }
 function setCard(set) {
   const items = set.items.map(sku).filter((x) => x.variant);
@@ -213,14 +233,21 @@ function addSet(set, button) {
         : `${added}가지를 장바구니에 담았습니다. `) +
       '<a href="#cart">장바구니 보기</a>';
 }
+// 홈 영역은 MD가 정한 순서(merch.layout)로 놓는다. 소개 문구와 배너는 맨 위에 고정이다.
 function home(anchor) {
   const list = visible();
+  const sections = {
+    sets: () =>
+      `<section class="section" id="sets" data-home="sets">${sectionHead("오늘의 오후 한 상", "차 한 잔 옆에 함께 두면 좋은 것끼리, 브랜드를 넘나들어 골랐습니다.")}<div class="sets">${merch.sets.map(setCard).join("")}</div></section>`,
+    brands: () =>
+      `<section class="section" id="brands" data-home="brands">${sectionHead("브랜드", "말차 디저트와 베이크는 오후상점이 직접 만들고, 버터와 홍차는 산지에서 들여옵니다.")}<div class="brands">${brands.map(brandTile).join("")}</div></section>`,
+    gift: () =>
+      `<section class="section" data-home="gift">${sectionHead("선물하기 좋은", "상온으로 오래 두고 나눠 먹기 좋은 상자와 틴. 쇼핑백을 함께 보내 드립니다.", '<a class="more" href="#gift">선물 전체</a>')}${cards(list.filter((p) => p.gift))}</section>`,
+    all: () =>
+      `<section class="section" data-home="all">${sectionHead("전체 상품", `${list.length}가지`)}${cards(list)}</section>`,
+  };
   main.innerHTML = `<p class="intro wrap">말차 디저트, 프랑스 버터, 실론 홍차, 직접 구운 파운드. 오후의 차 한 상에 올릴 것들을 고르는 편집숍</p>
-  ${hero(merch.sets[0])}<div class="wrap">
-  <section class="section" id="sets">${sectionHead("오늘의 오후 한 상", "차 한 잔 옆에 함께 두면 좋은 것끼리, 브랜드를 넘나들어 골랐습니다.")}<div class="sets">${merch.sets.map(setCard).join("")}</div></section>
-  <section class="section" id="brands">${sectionHead("브랜드", "말차 디저트와 베이크는 오후상점이 직접 만들고, 버터와 홍차는 산지에서 들여옵니다.")}<div class="brands">${brands.map(brandTile).join("")}</div></section>
-  <section class="section">${sectionHead("선물하기 좋은", "상온으로 오래 두고 나눠 먹기 좋은 상자와 틴. 쇼핑백을 함께 보내 드립니다.", '<a class="more" href="#gift">선물 전체</a>')}${cards(list.filter((p) => p.gift))}</section>
-  <section class="section">${sectionHead("전체 상품", `${list.length}가지`)}${cards(list)}</section></div>`;
+  ${hero()}<div class="wrap">${merch.layout.map((id) => sections[id]?.() || "").join("")}</div>`;
   for (const button of main.querySelectorAll("[data-set]"))
     button.onclick = () =>
       addSet(
@@ -289,7 +316,7 @@ function brandPage(b) {
 
 // ── 상품 상세 ────────────────────────────────────────────────────────────
 let refreshDetail;
-// 편성(배지·함께 곁들이면 좋은)은 MD가 관리자에서 바꾸면 이 화면에서도 바로 다시 그린다.
+// 편성(배지·함께 곁들이면 좋은·상세 영역 순서)은 MD가 관리자에서 바꾸면 이 화면에서도 바로 다시 그린다.
 function badgeHtml(p) {
   const badge = merch.badges[p.id];
   return badge ? `<span class="badge">${esc(badge)}</span>` : "";
@@ -299,8 +326,35 @@ function pairsSection(p) {
     .map(productById)
     .filter((x) => x && x.sale !== "숨김");
   return pairs.length
-    ? `<section class="section pairs">${sectionHead("함께 곁들이면 좋은")}${cards(pairs, "cols3")}</section>`
+    ? `<section class="section pairs" data-detail="pairs">${sectionHead("함께 곁들이면 좋은")}${cards(pairs, "cols3")}</section>`
     : "";
+}
+function storySection(p) {
+  const b = brandOf(p);
+  return `<a class="brandBand" data-detail="story" data-brand="${b.id}" href="#brand/${b.id}"><b>${b.name}</b><span>${b.headline}</span><span class="more">브랜드관 보기</span></a>`;
+}
+// 구매 영역 아래 영역(함께 곁들이면 좋은·브랜드 이야기)은 상품마다 MD가 정한 순서로 그리고, 빠진 영역은 숨긴다.
+// 관리자 미리보기에서는 숨긴 영역과 상품이 없어 비는 영역 자리에 점선 상자를 둔다(상점에는 없다).
+function detailMore(p) {
+  const shown = merch.detail[p.id] ?? merchDefaults.detail[p.id] ?? [];
+  const draw = { pairs: pairsSection, story: storySection };
+  const note = (text) => `<p class="previewHidden">${text}</p>`;
+  return [
+    ...shown.map(
+      (id) =>
+        draw[id]?.(p) ||
+        (preview && id === "pairs"
+          ? note(
+              "함께 곁들이면 좋은: 고른 상품이 없어 상점에는 보이지 않습니다",
+            )
+          : ""),
+    ),
+    ...(preview
+      ? detailSections
+          .filter((s) => !shown.includes(s.id))
+          .map((s) => note(`숨긴 영역: ${s.label} · 상점에는 보이지 않습니다`))
+      : []),
+  ].join("");
 }
 function optionRows(p, current) {
   return p.variants
@@ -329,8 +383,7 @@ function detail(p) {
   <dl class="specs"><dt>배송</dt><dd>${isCold(p) ? '<span class="cold">냉장</span> · 냉장 포장으로 한 상자 발송' : "상온 택배"} · ${money(shipping.threshold)} 이상 무료배송</dd>
   <dt>보관</dt><dd>${p.storage}</dd><dt>소비기한</dt><dd>${p.shelf}</dd><dt>원산지·제조</dt><dd>${b.source}</dd>${p.gift ? "<dt>선물</dt><dd>선물 가능 · 주문서에서 쇼핑백 무료 선택</dd>" : ""}</dl>
   </div></section>
-  ${pairsSection(p)}
-  <a class="brandBand" data-brand="${b.id}" href="#brand/${b.id}"><b>${b.name}</b><span>${b.headline}</span><span class="more">브랜드관 보기</span></a></div>`;
+  <div class="detailMore">${detailMore(p)}</div></div>`;
   const status = main.querySelector("#feedback");
   function update() {
     const inCart = lines.find((l) => l.variant === variant)?.qty || 0;
@@ -390,10 +443,7 @@ function detail(p) {
     main
       .querySelector(".english")
       .insertAdjacentHTML("beforeend", badgeHtml(p));
-    main.querySelector(".pairs")?.remove();
-    main
-      .querySelector(".brandBand")
-      .insertAdjacentHTML("beforebegin", pairsSection(p));
+    main.querySelector(".detailMore").innerHTML = detailMore(p);
     if (picker) {
       if (!variant.stock) variant = p.variants.find((v) => v.stock) || variant;
       picker.innerHTML = optionRows(p, variant);
@@ -828,7 +878,8 @@ async function render(sync = false) {
       api("merch").catch(() => null),
     ]);
     if (current !== version) return;
-    if (merchView) merch = merchView;
+    if (draftMerch) merch = draftMerch;
+    else if (merchView) merch = merchView;
     for (const p of products) {
       p.sale = sales[p.id] || "판매중";
       for (const v of p.variants) {
@@ -890,6 +941,8 @@ async function render(sync = false) {
     document.title = title ? title + " · 오후상점" : "오후상점";
     main.dataset.route = route;
     markNav(name);
+    if (preview && draftView?.route && draftView.route !== route) showDraft();
+    else if (preview) quiet();
   } catch {
     if (current === version) {
       main.innerHTML =
@@ -898,6 +951,64 @@ async function render(sync = false) {
     }
   }
 }
+// ── 관리자 미리보기 ──────────────────────────────────────────────────────
+// 상품 상세 편성은 보고 있을 상품(route)을 함께 보낸다. 창을 다시 불러오지 않고 그 상세를 그린다
+let draftView = null;
+let lastAnchor = "";
+function showDraft() {
+  const route = draftView.route || main.dataset.route;
+  if (route !== main.dataset.route) {
+    history.replaceState(null, "", location.search + "#" + route);
+    main.dataset.route = route;
+  }
+  const [name, arg] = route.split("/");
+  const product = name === "product" && productById(arg);
+  if (product) detail(product);
+  else home();
+  quiet();
+  // 편집 대상이 바뀌었을 때만 그 영역으로 옮긴다. 이 창 안에서만 스크롤한다(관리자 화면은 그대로)
+  const anchor = route + " " + draftView.anchor;
+  if (anchor === lastAnchor) return;
+  lastAnchor = anchor;
+  const target = draftView.anchor && main.querySelector(draftView.anchor);
+  window.scrollTo(
+    0,
+    target ? target.getBoundingClientRect().top + window.scrollY : 0,
+  );
+}
+function quiet() {
+  for (const node of document.querySelectorAll("a, button, input, select"))
+    node.tabIndex = -1;
+}
+if (preview) {
+  document.documentElement.dataset.preview = "";
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (!e.target.closest("a, button")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+  window.addEventListener("message", (e) => {
+    if (
+      e.origin !== location.origin ||
+      e.source !== window.parent ||
+      e.data?.type !== "afternoon.merch-draft"
+    )
+      return;
+    draftMerch = merch = e.data.merch;
+    draftView = { route: e.data.route || "", anchor: e.data.anchor || "" };
+    // 첫 화면을 그리기 전이면 render()가 끝난 뒤 이 초안으로 다시 그린다
+    if (main.dataset.route) showDraft();
+  });
+  window.parent.postMessage(
+    { type: "afternoon.preview-ready" },
+    location.origin,
+  );
+}
+
 const returned = new URLSearchParams(location.search);
 if (returned.has("payment")) void returnToss(returned);
 else void render();

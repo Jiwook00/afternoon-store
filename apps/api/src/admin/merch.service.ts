@@ -133,13 +133,14 @@ export class MerchService {
   }
 }
 
-/** 이 편성 행의 기본값. 배지·문구는 기본에 없으면 빈 문자열(없음)이다 */
+/** 이 편성 행의 기본값. 배지·문구는 기본에 없으면 빈 문자열(없음)이다. 배너는 기본이 없다(첫 한 상을 따름) */
 function defaultOf(base: Merch, kind: string, key: string): unknown {
-  if (kind === "sets" || kind === "order") return base[kind];
-  const byProduct = base[kind as "pairs" | "blurbs" | "badges"] as Record<
-    string,
-    unknown
-  >;
+  if (kind === "sets" || kind === "order" || kind === "layout")
+    return base[kind];
+  if (kind === "banner") return base.banner;
+  const byProduct = base[
+    kind as "pairs" | "detail" | "blurbs" | "badges"
+  ] as Record<string, unknown>;
   return byProduct[key] ?? "";
 }
 

@@ -28,9 +28,11 @@
     </header>
     <main class="page">
       <nav id="toolbar" aria-label="관리자 메뉴" hidden>
+        <p id="currentRole" class="currentRole"></p>
         <button type="button" id="home">오늘 할 일</button>
         <button type="button" id="workspace"></button>
-        <button type="button" id="merch" hidden>편성</button>
+        <button type="button" id="merch" hidden>홈 편성</button>
+        <button type="button" id="detailMerch" hidden>상품 상세 편성</button>
         <button type="button" id="switch"></button>
         <button type="button" id="logout">로그아웃</button>
       </nav>
@@ -39,6 +41,15 @@
         <p>체험 공간을 여는 중입니다.</p>
       </section>
     </main>
+    <dialog id="switchAsk" aria-labelledby="switchTitle">
+      <p id="switchReason" class="switchReason"></p>
+      <h2 id="switchTitle"></h2>
+      <p id="switchNext"></p>
+      <div class="actions">
+        <button type="button" id="switchStay">현재 업무 계속</button>
+        <button type="button" id="switchGo" class="primary"></button>
+      </div>
+    </dialog>
     <script type="module" src="/src/admin.js"></script>
   </body>
 </html>

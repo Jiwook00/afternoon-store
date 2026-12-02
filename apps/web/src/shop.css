@@ -247,9 +247,10 @@ body.shop {
   padding: var(--space-5) var(--space-5) var(--space-5) var(--space-5);
   background: var(--paper);
 }
-/* 사진(H1)은 왼쪽 아래를 비워 두고 찍는다. 넓은 화면에서는 그 자리에 글을 바로 얹는다 */
+/* 홈 사진(H1)은 왼쪽 아래를 비워 두고 찍는다. 넓은 화면에서는 그 자리에 글을 바로 얹는다.
+   다른 준비된 사진(한 상·브랜드)을 배너로 고르면 글 뒤에 바탕을 남긴다 */
 @media (min-width: 761px) {
-  .hero:has(.photo) .heroText {
+  .hero[data-image="home"]:has(.photo) .heroText {
     background: none;
     padding-left: 0;
   }
@@ -728,6 +729,15 @@ body.shop {
 }
 .pairs .sectionHead {
   border-bottom-color: var(--line);
+}
+/* 관리자 상품 상세 편성 미리보기에서만 그린다: 숨긴 영역의 자리 */
+.previewHidden {
+  margin: var(--space-6) 0 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-faint);
+  font-size: var(--text-sm);
+  text-align: center;
 }
 .brandBand {
   display: flex;
