@@ -75,10 +75,10 @@ export function checkedItems(input: unknown): CheckedItem[] {
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
-/** 서버가 다시 계산한 금액과 영수증 품목 */
-export function orderQuote(items: CheckedItem[]): OrderQuote {
+/** 서버가 다시 계산한 금액과 영수증 품목. 픽업 주문이면 배송비 0 */
+export function orderQuote(items: CheckedItem[], pickup = false): OrderQuote {
   return {
-    ...quote(items),
+    ...quote(items, { pickup }),
     items: items.map(({ product, variant, key, qty }) => ({
       key,
       name: product.name,
