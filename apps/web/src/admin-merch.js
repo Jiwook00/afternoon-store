@@ -1,5 +1,5 @@
 // MD 홈 편성 화면(F14). 저장하면 열려 있는 상점에 바로 보인다.
-// - 편성(배너, 오후 한 상, 홈 영역 순서, 연결 상품, 한 줄 소개, 배지, 진열 순서)만 바꾼다. 가격·옵션·재고는 다루지 않는다.
+// - 편성(배너, 오후 한 상, 홈 영역 순서, 한 줄 소개, 배지, 진열 순서)만 바꾼다. 연결 상품은 상품 상세 편성(admin-detail.js)에서 고른다. 가격·옵션·재고는 다루지 않는다.
 // - 검증은 catalog.cleanMerch 하나를 서버와 같이 쓴다. 서버가 거절하는 값은 여기서도 저장 버튼 전에 막힌다.
 // - 순서·고르기는 버튼과 체크만 쓴다(드래그 없음, 모바일에서도 같은 조작).
 // - 미리보기는 실제 상점 홈(/?preview)을 iframe으로 띄우고 저장 전 초안을 postMessage로 넘긴다.
@@ -25,8 +25,14 @@ const esc = (value) =>
         c
       ],
   );
-const clone = (value) => structuredClone(value);
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// 아래 export에는 JSDoc 타입을 붙인다. 이 파일은 아직 검사하지 않지만(결정 009), 가져다 쓰는 상품 상세 편성은 검사한다
+/** @typedef {import("@afternoon/catalog").Merch} Merch */
+/** @typedef {import("@afternoon/catalog").Product} Product */
+/** @typedef {Node | string | null | undefined | false} Kid */
+/** @type {<T>(value: T) => T} */
+export const clone = (value) => structuredClone(value);
+/** @type {(a: unknown, b: unknown) => boolean} */
+export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const productById = new Map(products.map((p) => [p.id, p]));
 const brandById = new Map(brands.map((b) => [b.id, b]));
@@ -43,10 +49,17 @@ const skuName = (s) =>
   (s.product.variants.length > 1 ? " · " + s.variant.label : "");
 const skuLabel = (key) =>
   skuByKey.has(key) ? skuName(skuByKey.get(key)) : key;
-const productName = (id) => productById.get(id)?.name ?? id;
+/** @type {(id: string) => string} */
+export const productName = (id) => productById.get(id)?.name ?? id;
 const badgeName = (value) => value || "없음";
 
-function h(tag, attrs = {}, ...kids) {
+/**
+ * @param {string} tag
+ * @param {Record<string, unknown>} [attrs]
+ * @param {...(Kid | Kid[])} kids
+ * @returns {HTMLElement}
+ */
+export function h(tag, attrs = {}, ...kids) {
   const node = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) {
     if (value === false || value === undefined || value === null) continue;
@@ -64,7 +77,11 @@ function h(tag, attrs = {}, ...kids) {
 }
 
 // ── 상점 카드 미리보기: shop.js의 card()와 같은 마크업, 같은 스타일(shop-cards.css) ──
-function priceLabel(p) {
+/**
+ * @param {Product} p
+ * @returns {string}
+ */
+export function priceLabel(p) {
   const prices = p.variants.map((v) => v.price);
   return money(Math.min(...prices)) + (new Set(prices).size > 1 ? "~" : "");
 }
@@ -93,6 +110,14 @@ let saving = false;
 let onPreviewMessage;
 let confirmReset = false;
 const openDetails = new Set();
+// 미리보기 창에 보낼 편성. 배지 ""(기본 배지를 뗌)는 상점이 읽는 형태(키 없음)로 바꾼다
+/** @type {(m: Merch) => Merch} */
+export const shopMerch = (m) => ({
+  ...clone(m),
+  badges: Object.fromEntries(
+    Object.entries(m.badges).filter(([, badge]) => badge),
+  ),
+});
 
 const sectionName = new Map(homeSections.map((s) => [s.id, s.label]));
 const imageName = (id) => bannerImages.find((i) => i.id === id)?.label ?? id;
@@ -106,7 +131,8 @@ const anchors = {
   products: '[data-home="all"]',
 };
 
-const pick = (m) => ({
+/** @type {(m: Merch) => Merch} */
+export const pick = (m) => ({
   banner: m.banner ? clone(m.banner) : null,
   layout: clone(m.layout),
   sets: clone(m.sets),
@@ -117,7 +143,8 @@ const pick = (m) => ({
   badges: Object.fromEntries(products.map((p) => [p.id, m.badges[p.id] ?? ""])),
 });
 
-async function readMerch() {
+/** @returns {Promise<Merch & { edits: { kind: string, key: string }[] }>} */
+export async function readMerch() {
   const response = await fetch("/api/shop/merch", {
     cache: "no-store",
     headers: { "x-shop-session": currentSession() },
@@ -224,13 +251,6 @@ function changes() {
         draft.badges[p.id],
         `${p.name} 배지: ${badgeName(saved.badges[p.id])} → ${badgeName(draft.badges[p.id])}`,
       );
-    if (!same(draft.pairs[p.id], saved.pairs[p.id]))
-      add(
-        "pairs",
-        p.id,
-        draft.pairs[p.id],
-        `${p.name} 함께 곁들이면 좋은: ${saved.pairs[p.id].map(productName).join(", ") || "없음"} → ${draft.pairs[p.id].map(productName).join(", ") || "없음"}`,
-      );
   }
   return rows;
 }
@@ -245,7 +265,6 @@ function problems(rows) {
           banner: "배너: 제목(30자까지)과 소개(60자까지)를 채워 주세요.",
           sets: "오늘의 오후 한 상: 제목·한 줄 소개를 채우고, 세트마다 상품 2~4개를 골라 주세요.",
           blurbs: `${productName(key)}: 한 줄 소개는 1~50자로 적어 주세요.`,
-          pairs: `${productName(key)}: 연결 상품은 3개까지입니다.`,
         })[kind] ?? `${kind}/${key} 값을 확인해 주세요.`,
     );
 }
@@ -254,6 +273,7 @@ const kindLabel = {
   blurbs: "한 줄 소개",
   badges: "배지",
   pairs: "연결 상품",
+  detail: "상세 영역",
 };
 function logLine({ kind, key, action, by, at }) {
   const what =
@@ -274,7 +294,18 @@ function logLine({ kind, key, action, by, at }) {
 
 // ── 고르기 목록: 체크로 고르고 위·아래 버튼으로 순서를 바꾼다 ───────────────────
 // selected 배열을 직접 고치고 onChange()로 다시 그린다. 고른 것은 순서대로 위에, 나머지는 접어 둔 목록에 둔다.
-function picker({ id, items, chosen, min, max, noun, onChange }) {
+/**
+ * @param {object} options
+ * @param {string} options.id
+ * @param {{ key: string, label: string, note: string, group: string }[]} options.items
+ * @param {string[]} options.chosen 고른 순서. 이 배열을 직접 고친다
+ * @param {number} options.min
+ * @param {number} options.max
+ * @param {string} options.noun
+ * @param {() => void} options.onChange
+ * @returns {HTMLElement}
+ */
+export function picker({ id, items, chosen, min, max, noun, onChange }) {
   const byKey = new Map(items.map((i) => [i.key, i]));
   const rows = h("ul", { class: "rows" });
   chosen.forEach((key, i) => {
@@ -382,6 +413,9 @@ export async function merchEditor(tools) {
   edits = new Set(view.edits.map((e) => e.kind + "/" + e.key));
   logs = log;
   if (!draft) draft = clone(saved);
+  // 연결 상품·상세 배치는 상품 상세 편성이 고친다. 홈 초안에는 늘 저장값을 둔다
+  draft.pairs = clone(saved.pairs);
+  draft.detail = clone(saved.detail);
   confirmReset = false;
   saving = false;
 
@@ -395,12 +429,7 @@ export async function merchEditor(tools) {
     frame.contentWindow?.postMessage(
       {
         type: "afternoon.merch-draft",
-        merch: {
-          ...clone(draft),
-          badges: Object.fromEntries(
-            Object.entries(draft.badges).filter(([, badge]) => badge),
-          ),
-        },
+        merch: shopMerch(draft),
         anchor: anchors[tab],
       },
       location.origin,
@@ -803,15 +832,13 @@ export async function merchEditor(tools) {
       h(
         "p",
         { class: "lead" },
-        "위에서부터 상점 전체 상품에 보이는 순서입니다. 상품을 눌러 한 줄 소개, 배지, 함께 곁들이면 좋은 상품을 고칩니다.",
+        "위에서부터 상점 전체 상품에 보이는 순서입니다. 상품을 눌러 한 줄 소개와 배지를 고칩니다. 상품 상세의 ‘함께 곁들이면 좋은’은 ‘상품 상세 편성’에서 고릅니다.",
       ),
     );
     const list = h("ol", { class: "rows order" });
     draft.order.forEach((id, i) => {
       const p = productById.get(id);
-      const edited = ["blurbs", "badges", "pairs"].some((k) =>
-        edits.has(k + "/" + id),
-      );
+      const edited = ["blurbs", "badges"].some((k) => edits.has(k + "/" + id));
       list.append(
         h(
           "li",
@@ -894,29 +921,12 @@ export async function merchEditor(tools) {
               `blurb:${p.id}`,
             ),
             badges,
-            h("h3", {}, "함께 곁들이면 좋은 (상품 상세 아래, 3개까지)"),
-            picker({
-              id: "pairs-" + p.id,
-              items: products
-                .filter((x) => x.id !== p.id)
-                .map((x) => ({
-                  key: x.id,
-                  label: x.name,
-                  note: brandById.get(x.brand).name + " · " + priceLabel(x),
-                  group: brandById.get(x.brand).name,
-                })),
-              chosen: draft.pairs[p.id],
-              min: 0,
-              max: 3,
-              noun: "연결 상품",
-              onChange: touch,
-            }),
             h(
               "div",
               { class: "actions" },
               resetButton(
-                `${p.name} 문구·배지·연결 기본값으로`,
-                ["blurbs", "badges", "pairs"].map((kind) => ({
+                `${p.name} 문구·배지 기본값으로`,
+                ["blurbs", "badges"].map((kind) => ({
                   kind,
                   key: p.id,
                 })),
@@ -932,14 +942,6 @@ export async function merchEditor(tools) {
               "previewBox",
             ),
           ),
-        ),
-        h("h3", {}, "상품 상세 아래 '함께 곁들이면 좋은'"),
-        slot(
-          () =>
-            draft.pairs[p.id].length
-              ? `<div class="cards cols3 pairsPreview">${draft.pairs[p.id].map((id) => cardHtml(productById.get(id), draft)).join("")}</div>`
-              : '<p class="empty">연결 상품이 없으면 이 구역이 상세 화면에서 사라집니다.</p>',
-          "previewBox",
         ),
       ),
     );
@@ -973,7 +975,7 @@ export async function merchEditor(tools) {
       ["banner", "배너", ["banner"]],
       ["sets", "오늘의 오후 한 상", ["sets"]],
       ["layout", "홈 영역 순서", ["layout"]],
-      ["products", "상품 진열·문구", ["order", "blurbs", "badges", "pairs"]],
+      ["products", "상품 진열·문구", ["order", "blurbs", "badges"]],
     ])
       tabs.append(
         h(

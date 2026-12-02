@@ -1,4 +1,5 @@
 import { art, brands, products } from "@afternoon/catalog";
+import { detailEditor } from "./admin-detail.js";
 import { merchEditor } from "./admin-merch.js";
 import { mountFreshStart } from "./fresh-start.js";
 import { currentSession, newId, sessionKey } from "./session.js";
@@ -361,6 +362,13 @@ async function enter(account) {
     perform(() => {
       clearDestination();
       return merchEditor({ api, section, perform, message, updateShop });
+    });
+  const detailMerch = document.querySelector("#detailMerch");
+  detailMerch.hidden = role !== "MD";
+  detailMerch.onclick = () =>
+    perform(() => {
+      clearDestination();
+      return detailEditor({ api, section, perform, message, updateShop });
     });
   const switcher = document.querySelector("#switch");
   const other = role === "MD" ? "CS" : "MD";

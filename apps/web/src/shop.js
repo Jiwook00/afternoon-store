@@ -20,6 +20,7 @@ import {
   deliveryNotes,
   imagePath,
   merchDefaults,
+  detailSections,
   bannerOf,
   bannerImages,
 } from "@afternoon/catalog";
@@ -49,7 +50,7 @@ const strength = { level1: "#c9d3a3", level3: "#8fa25e", level5: "#4f6a35" };
 
 let lines = [];
 let merch = structuredClone(merchDefaults);
-// 관리자 홈 편성의 미리보기(/?preview). 관리자 창이 보낸 저장 전 초안을 저장된 편성 대신 쓰고, 같은 코드로 그린다.
+// 관리자 홈·상품 상세 편성의 미리보기(/?preview). 관리자 창이 보낸 저장 전 초안을 저장된 편성 대신 쓰고, 같은 코드로 그린다.
 // 미리보기 안의 링크·버튼은 움직이지 않고 Tab으로도 들어가지 않는다.
 const preview =
   new URLSearchParams(location.search).has("preview") &&
@@ -333,10 +334,27 @@ function storySection(p) {
   return `<a class="brandBand" data-detail="story" data-brand="${b.id}" href="#brand/${b.id}"><b>${b.name}</b><span>${b.headline}</span><span class="more">브랜드관 보기</span></a>`;
 }
 // 구매 영역 아래 영역(함께 곁들이면 좋은·브랜드 이야기)은 상품마다 MD가 정한 순서로 그리고, 빠진 영역은 숨긴다.
+// 관리자 미리보기에서는 숨긴 영역과 상품이 없어 비는 영역 자리에 점선 상자를 둔다(상점에는 없다).
 function detailMore(p) {
   const shown = merch.detail[p.id] ?? merchDefaults.detail[p.id] ?? [];
   const draw = { pairs: pairsSection, story: storySection };
-  return shown.map((id) => draw[id]?.(p) ?? "").join("");
+  const note = (text) => `<p class="previewHidden">${text}</p>`;
+  return [
+    ...shown.map(
+      (id) =>
+        draw[id]?.(p) ||
+        (preview && id === "pairs"
+          ? note(
+              "함께 곁들이면 좋은: 고른 상품이 없어 상점에는 보이지 않습니다",
+            )
+          : ""),
+    ),
+    ...(preview
+      ? detailSections
+          .filter((s) => !shown.includes(s.id))
+          .map((s) => note(`숨긴 영역: ${s.label} · 상점에는 보이지 않습니다`))
+      : []),
+  ].join("");
 }
 function optionRows(p, current) {
   return p.variants
@@ -923,7 +941,8 @@ async function render(sync = false) {
     document.title = title ? title + " · 오후상점" : "오후상점";
     main.dataset.route = route;
     markNav(name);
-    if (preview) quiet();
+    if (preview && draftView?.route && draftView.route !== route) showDraft();
+    else if (preview) quiet();
   } catch {
     if (current === version) {
       main.innerHTML =
@@ -933,6 +952,30 @@ async function render(sync = false) {
   }
 }
 // ── 관리자 미리보기 ──────────────────────────────────────────────────────
+// 상품 상세 편성은 보고 있을 상품(route)을 함께 보낸다. 창을 다시 불러오지 않고 그 상세를 그린다
+let draftView = null;
+let lastAnchor = "";
+function showDraft() {
+  const route = draftView.route || main.dataset.route;
+  if (route !== main.dataset.route) {
+    history.replaceState(null, "", location.search + "#" + route);
+    main.dataset.route = route;
+  }
+  const [name, arg] = route.split("/");
+  const product = name === "product" && productById(arg);
+  if (product) detail(product);
+  else home();
+  quiet();
+  // 편집 대상이 바뀌었을 때만 그 영역으로 옮긴다. 이 창 안에서만 스크롤한다(관리자 화면은 그대로)
+  const anchor = route + " " + draftView.anchor;
+  if (anchor === lastAnchor) return;
+  lastAnchor = anchor;
+  const target = draftView.anchor && main.querySelector(draftView.anchor);
+  window.scrollTo(
+    0,
+    target ? target.getBoundingClientRect().top + window.scrollY : 0,
+  );
+}
 function quiet() {
   for (const node of document.querySelectorAll("a, button, input, select"))
     node.tabIndex = -1;
@@ -948,7 +991,6 @@ if (preview) {
     },
     true,
   );
-  let lastAnchor = "";
   window.addEventListener("message", (e) => {
     if (
       e.origin !== location.origin ||
@@ -957,18 +999,9 @@ if (preview) {
     )
       return;
     draftMerch = merch = e.data.merch;
-    if (!main.dataset.route) return;
-    home();
-    quiet();
-    // 편집 대상이 바뀌었을 때만 그 영역으로 옮긴다. 이 창 안에서만 스크롤한다(관리자 화면은 그대로)
-    const anchor = e.data.anchor || "";
-    if (anchor === lastAnchor) return;
-    lastAnchor = anchor;
-    const target = anchor && main.querySelector(anchor);
-    window.scrollTo(
-      0,
-      target ? target.getBoundingClientRect().top + window.scrollY : 0,
-    );
+    draftView = { route: e.data.route || "", anchor: e.data.anchor || "" };
+    // 첫 화면을 그리기 전이면 render()가 끝난 뒤 이 초안으로 다시 그린다
+    if (main.dataset.route) showDraft();
   });
   window.parent.postMessage(
     { type: "afternoon.preview-ready" },
