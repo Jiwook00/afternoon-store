@@ -1,0 +1,26 @@
+/* 새 체험 시작 확인 줄: 상점 푸터와 관리자 머리가 같이 쓴다 */
+.freshConfirm {
+  flex-basis: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  background: var(--paper-alt);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+}
+.freshConfirm b {
+  display: block;
+  font-size: var(--text-md);
+}
+.freshText {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--ink-soft);
+  line-height: 1.6;
+}
+.freshActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
