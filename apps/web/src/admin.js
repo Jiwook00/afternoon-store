@@ -53,6 +53,8 @@ async function api(path, body) {
     );
   return data;
 }
+/** 작업이 끝나 화면이 다시 열리면 포커스를 옮길 곳. 작업 중에는 화면이 inert라 바로 옮길 수 없다 */
+let focusAfter = null;
 async function perform(work) {
   task.inert = toolbar.inert = true;
   message.textContent = "";
@@ -63,43 +65,277 @@ async function perform(work) {
     message.textContent = error.message;
   } finally {
     task.inert = toolbar.inert = false;
+    focusAfter?.focus();
+    focusAfter = null;
   }
+}
+
+// ── 역할 선택과 샘플 인증(F9) ───────────────────────────────────────────
+const roles = {
+  MD: {
+    title: "MD · 상품과 재고",
+    work: "재고와 판매 상태를 확인하고 상점 홈의 진열과 문구를 편성합니다.",
+    exampleTitle: "한 상 편성 예시",
+    example:
+      "품절 임박 옵션을 확인하고 ‘말차와 얼 그레이’ 한 상에 담을 상품과 순서를 고릅니다.",
+    product: "matcha-financier",
+    scope: "상품·재고와 편성은 MD 담당입니다.",
+  },
+  CS: {
+    title: "CS · 주문과 배송",
+    work: "결제를 확인하고 주문을 출고하며 고객 문의를 처리합니다.",
+    exampleTitle: "냉장 출고 예시",
+    example: "냉장 포장이 필요한 발효 버터 주문을 골라 배송 준비를 시작합니다.",
+    product: "butter",
+    scope: "주문·배송 업무는 CS 담당입니다.",
+  },
+};
+/** 오늘 할 일의 업무. 다른 역할이 고르면 담당과 이유를 먼저 묻는다(F10) */
+const jobs = {
+  payment: {
+    role: "CS",
+    label: "결제 확인 필요",
+    reason: "결제 확인은 CS 담당입니다.",
+    place: "결제 확인 필요 목록",
+  },
+  dispatch: {
+    role: "CS",
+    label: "출고 대기",
+    reason: "출고 처리는 CS 담당입니다.",
+    place: "출고 대기 목록",
+  },
+  tracking: {
+    role: "CS",
+    label: "송장 등록 대기",
+    reason: "송장 등록은 CS 담당입니다.",
+    place: "송장 등록 대기 목록",
+  },
+  inquiry: {
+    role: "CS",
+    label: "미처리 문의",
+    reason: "문의 처리는 CS 담당입니다.",
+    place: "미처리 문의 목록",
+  },
+  low: {
+    role: "MD",
+    label: "품절·품절 임박",
+    reason: "재고 관리는 MD 담당입니다.",
+    place: "품절·품절 임박 목록",
+  },
+};
+/** 샘플 인증함 코드의 유효시간. 서버(admin-auth.service)와 같은 3분 */
+const codeMinutes = 3;
+const expiredNote =
+  "코드 유효시간 " + codeMinutes + "분이 지났습니다. 코드를 다시 받아 주세요.";
+const wrongNote =
+  "코드가 맞지 않습니다. 인증함의 코드를 확인하거나 코드를 다시 받아 주세요.";
+let inboxTimer;
+let cards = {};
+
+/** 인증하면 무엇이 열리는지. 목적지가 없으면 그 역할의 오늘 할 일이다 */
+function landing(account) {
+  if (destination?.order)
+    return account === "CS"
+      ? "이 주문이 바로 열립니다"
+      : "MD 오늘 할 일이 열립니다";
+  if (destination?.filter && destination.role === account)
+    return jobs[destination.filter].place + "이 열립니다";
+  return account + " 오늘 할 일이 열립니다";
 }
 function accounts() {
+  clearInterval(inboxTimer);
   toolbar.hidden = true;
-  const choices = element("div");
-  choices.className = "actions";
-  for (const account of destination?.order ? ["CS", "MD"] : ["MD", "CS"]) {
-    const choice = button(
-      account === "MD" ? "MD · 상품과 재고" : "CS · 주문과 배송",
-      () => login(account),
-    );
-    if (destination?.order && account === "CS") choice.className = "primary";
-    choices.append(choice);
-  }
-  section("체험 계정 선택", choices);
-}
-async function login(account) {
-  await api("login", { role: account });
-  toolbar.hidden = true;
-  section(
-    account + " 로그인 확인",
-    element("p", "실제 운영에서는 이 코드가 담당자 휴대폰·메일로 갑니다"),
+  if (switchAsk.open) switchAsk.close();
+  const first = destination?.order ? "CS" : (destination?.role ?? "MD");
+  const lead = element(
+    "p",
+    destination?.order
+      ? "주문 " +
+          destination.order.slice(0, 8) +
+          " 상세는 CS 업무입니다. CS로 로그인하면 " +
+          landing("CS") +
+          "."
+      : destination?.role
+        ? destination.role + "로 로그인하면 " + landing(destination.role) + "."
+        : "역할을 고르면 샘플 인증함으로 코드가 옵니다. 로그인하면 그 역할의 오늘 할 일이 열립니다.",
   );
-  const actions = element("div");
-  actions.className = "actions";
-  const verify = button("코드로 인증", async () => {
-    const identity = await api("verify", { code: code.value });
-    await enter(identity.role);
-  });
-  verify.className = "primary";
-  const code = element("output", "코드 확인 중");
-  code.className = "code";
-  code.value = (await api("inbox")).code;
-  verify.textContent = "샘플 코드 " + code.value + "로 인증";
-  actions.append(verify, button("계정 다시 선택", accounts));
-  task.append(actions);
+  lead.className = "lead";
+  const grid = element("div");
+  grid.className = "roleCards";
+  cards = {};
+  for (const account of first === "CS" ? ["CS", "MD"] : ["MD", "CS"])
+    grid.append(roleCard(account, Boolean(destination) && account === first));
+  section("체험 계정 선택", lead, grid);
 }
+function roleCard(account, recommended) {
+  const info = roles[account];
+  const card = element("article");
+  card.className = "roleCard";
+  card.setAttribute("aria-labelledby", "role-" + account);
+  const head = element("div");
+  head.className = "roleHead";
+  const thumb = element("div");
+  thumb.className = "roleArt";
+  thumb.innerHTML = art(products.find((item) => item.id === info.product));
+  const title = element("h2", info.title);
+  title.id = "role-" + account;
+  head.append(thumb, title);
+  const example = element("div");
+  example.className = "roleExample";
+  example.append(
+    element("strong", info.exampleTitle),
+    element("p", info.example),
+  );
+  const get = button(account + " 코드 받기", () => sendCode(account));
+  if (recommended) get.className = "primary";
+  const slot = element("div");
+  card.append(head, element("p", info.work), example, get, slot);
+  cards[account] = { get, slot };
+  return card;
+}
+/** 코드 발급 → 샘플 인증함 수신 → 입력란에 자동 입력. 다른 카드의 코드는 이 발급으로 무효가 된다 */
+async function sendCode(account) {
+  await api("login", { role: account });
+  const { code } = await api("inbox");
+  const expires = Date.now() + codeMinutes * 60_000;
+  clearInterval(inboxTimer);
+  for (const parts of Object.values(cards)) {
+    parts.slot.replaceChildren();
+    parts.get.hidden = false;
+  }
+  const { get, slot } = cards[account];
+  get.hidden = true;
+
+  const box = element("section");
+  box.className = "inbox";
+  box.setAttribute("aria-labelledby", "inbox-title");
+  const heading = element("h3", "샘플 인증함");
+  heading.id = "inbox-title";
+  const received = element("p");
+  const digits = element("strong", code);
+  digits.className = "code";
+  received.append(account + " 인증 코드 ", digits);
+  const form = element("form");
+  const label = element("label", "인증 코드 ");
+  const input = element("input");
+  Object.assign(input, {
+    value: code,
+    inputMode: "numeric",
+    autocomplete: "one-time-code",
+    maxLength: 6,
+    required: true,
+  });
+  input.className = "codeInput";
+  label.append(input);
+  const submit = element("button", account + "로 로그인");
+  submit.className = "primary";
+  form.append(label, submit);
+  const timer = element("p");
+  timer.className = "timer";
+  const alert = element("p");
+  alert.className = "problems";
+  alert.setAttribute("role", "alert");
+  alert.hidden = true;
+  const again = button("코드 다시 받기", () => sendCode(account));
+  again.hidden = true;
+  box.append(
+    heading,
+    received,
+    element("small", "실제 운영에서는 이 코드가 담당자 휴대폰·메일로 갑니다."),
+    form,
+    timer,
+    alert,
+    again,
+  );
+  slot.append(box);
+
+  const problem = (note) => {
+    alert.hidden = again.hidden = false;
+    alert.textContent = note;
+  };
+  const tick = () => {
+    const left = Math.max(0, Math.ceil((expires - Date.now()) / 1000));
+    timer.textContent = left
+      ? "남은 시간 " +
+        Math.floor(left / 60) +
+        ":" +
+        String(left % 60).padStart(2, "0")
+      : "코드 만료";
+    if (left) return;
+    clearInterval(inboxTimer);
+    problem(expiredNote);
+  };
+  tick();
+  inboxTimer = setInterval(tick, 1000);
+
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    void perform(async () => {
+      if (Date.now() >= expires) {
+        problem(expiredNote);
+        focusAfter = again;
+        return;
+      }
+      if (!/^\d{6}$/.test(input.value)) {
+        problem("인증 코드 여섯 자리를 입력해 주세요.");
+        focusAfter = input;
+        return;
+      }
+      let identity;
+      try {
+        identity = await api("verify", { code: input.value });
+      } catch (error) {
+        if (error.status !== 401) throw error;
+        problem(wrongNote);
+        focusAfter = input;
+        return;
+      }
+      clearInterval(inboxTimer);
+      await enter(identity.role);
+    });
+  };
+  focusAfter = submit;
+}
+
+// ── 역할 전환(F10) ──────────────────────────────────────────────────────
+const switchAsk = document.querySelector("#switchAsk");
+let switchOpener = null;
+let switchTarget = null;
+/** 다른 역할의 업무를 고르면 담당과 이유를 먼저 보인다. 취소하면 화면을 건드리지 않는다 */
+function askSwitch(opener, target, reason, place) {
+  switchOpener = opener;
+  switchTarget = target;
+  document.querySelector("#switchReason").textContent = reason;
+  document.querySelector("#switchTitle").textContent =
+    target.role + "로 전환할까요?";
+  document.querySelector("#switchNext").textContent =
+    "전환하면 " +
+    role +
+    " 로그인이 끝나고, " +
+    target.role +
+    " 샘플 인증 뒤 " +
+    place +
+    "이 열립니다.";
+  document.querySelector("#switchGo").textContent = target.role + "로 전환";
+  switchAsk.showModal();
+}
+document.querySelector("#switchStay").onclick = () => switchAsk.close();
+switchAsk.addEventListener("close", () => {
+  if (switchTarget) switchOpener?.focus();
+  switchOpener = switchTarget = null;
+});
+document.querySelector("#switchGo").onclick = () => {
+  const target = switchTarget;
+  switchTarget = null;
+  switchAsk.close();
+  void perform(() => {
+    clearDestination();
+    destination = target;
+    accounts();
+    return sendCode(target.role);
+  });
+};
+
 async function signOut() {
   await api("logout", {});
   accounts();
@@ -107,6 +343,7 @@ async function signOut() {
 async function enter(account) {
   role = account;
   toolbar.hidden = false;
+  document.querySelector("#currentRole").textContent = "현재 역할 " + role;
   const menu = document.querySelector("#workspace");
   menu.textContent = role === "MD" ? "상품·재고" : "주문";
   menu.onclick = () => perform(() => openWorkspace());
@@ -120,7 +357,13 @@ async function enter(account) {
   const switcher = document.querySelector("#switch");
   const other = role === "MD" ? "CS" : "MD";
   switcher.textContent = other + "로 전환";
-  switcher.onclick = () => perform(() => login(other));
+  switcher.onclick = () =>
+    askSwitch(
+      switcher,
+      { role: other },
+      roles[other].scope,
+      other + " 오늘 할 일",
+    );
   document.querySelector("#home").onclick = () => perform(dashboard);
   document.querySelector("#logout").onclick = () => perform(signOut);
 
@@ -150,34 +393,33 @@ async function openWorkspace(filter) {
 async function dashboard() {
   const summary = await api("tasks");
   if (!destination?.order || role === "CS") clearDestination();
-  const jobs = [
-    [
-      "CS",
-      "dispatch",
-      "출고 대기",
-      summary.dispatch,
-      "냉장 " + summary.cold + "건 포함",
-    ],
-    ["CS", "tracking", "송장 등록 대기", summary.tracking],
-    ["CS", "inquiry", "미처리 문의", summary.inquiry],
-    ["MD", "low", "품절·품절 임박", summary.low],
+  const rows = [
+    ["dispatch", summary.dispatch, "냉장 " + summary.cold + "건 포함"],
+    ["tracking", summary.tracking],
+    ["inquiry", summary.inquiry],
+    ["low", summary.low],
   ];
-  if (summary.payment)
-    jobs.unshift(["CS", "payment", "결제 확인 필요", summary.payment]);
+  if (summary.payment) rows.unshift(["payment", summary.payment]);
   const list = element("ul");
   list.className = "worklist";
-  for (const [account, filter, label, count, hint] of jobs) {
+  for (const [filter, count, hint] of rows) {
+    const job = jobs[filter];
     const row = element("li");
-    const link = button(
-      label + " " + count + (filter === "low" ? "개 옵션" : "건"),
-      async () => {
-        if (role === account) return openWorkspace(filter);
-        clearDestination();
-        destination = { role: account, filter };
-        await login(account);
-      },
+    const link = element(
+      "button",
+      job.label + " " + count + (filter === "low" ? "개 옵션" : "건"),
     );
+    link.type = "button";
+    link.onclick = () =>
+      role === job.role
+        ? perform(() => openWorkspace(filter))
+        : askSwitch(link, { role: job.role, filter }, job.reason, job.place);
     if (hint) link.append(element("small", hint));
+    if (role !== job.role) {
+      const owner = element("small", job.role + " 담당 · 전환 필요");
+      owner.className = "owner";
+      link.append(owner);
+    }
     row.append(link);
     list.append(row);
   }

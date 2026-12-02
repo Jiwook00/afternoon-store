@@ -371,7 +371,116 @@ input[type="radio"] {
 .notice-line {
   min-height: 1.6em;
 }
+/* ── 역할 선택과 샘플 인증(F9)·역할 전환(F10) ───────────────────────── */
+.currentRole {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-left: 3px solid var(--ink);
+  font-weight: 600;
+}
+.roleCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+.roleCard {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+}
+.roleCard > p,
+.roleExample p {
+  margin: 0;
+}
+.roleHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.roleHead h2 {
+  margin: 0;
+}
+.roleArt {
+  flex: none;
+  width: 64px;
+}
+.roleArt .art {
+  aspect-ratio: 1;
+}
+.roleArt .art-label {
+  display: none;
+}
+.roleExample {
+  padding: var(--space-3);
+  background: var(--paper-alt);
+}
+.roleExample strong {
+  font-size: var(--text-sm);
+}
+.roleCard > button {
+  justify-self: start;
+}
+.inbox {
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--line-strong);
+}
+.inbox h3 {
+  margin-top: 0;
+}
+.inbox p {
+  margin: 0 0 var(--space-2);
+}
+.inbox form {
+  margin-block: var(--space-3) var(--space-2);
+}
+.code {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+}
+.codeInput {
+  width: 8.5rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+}
+.timer {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.worklist .owner {
+  color: var(--warn);
+}
+.lead,
+.roleCard,
+dialog {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+dialog {
+  width: min(28rem, calc(100% - 2 * var(--gutter)));
+  padding: var(--space-5);
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: rgb(28 28 26 / 0.4);
+}
+dialog h2 {
+  margin-top: var(--space-2);
+}
+.switchReason {
+  margin: 0;
+  font-weight: 600;
+}
 @media (max-width: 760px) {
+  .roleCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .merchGrid {
     grid-template-columns: minmax(0, 1fr);
   }
