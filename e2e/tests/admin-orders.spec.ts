@@ -1,5 +1,5 @@
 import { expect, test } from "../support/fixtures";
-import { placeOrder, signIn } from "../support/flows";
+import { currentRole, placeOrder, signIn } from "../support/flows";
 
 test("F2 주문 완료 화면에서 클릭 3번으로 관리자 주문 상세까지", async ({
   page,
@@ -11,17 +11,20 @@ test("F2 주문 완료 화면에서 클릭 3번으로 관리자 주문 상세까
   await page.getByRole("link", { name: /관리자에서 이 주문 보기/ }).click();
   clicks += 1;
   await expect(page.getByText("체험 계정 선택")).toBeVisible();
+  // 주문에서 들어오면 CS 카드가 먼저다
+  await expect(page.getByRole("article").first()).toContainText("CS");
   await check(page, "account");
 
-  await page.getByRole("button", { name: "CS · 주문과 배송" }).click();
+  await page.getByRole("button", { name: "CS 코드 받기" }).click();
   clicks += 1;
-  await expect(page.getByText("CS 로그인 확인")).toBeVisible();
+  await expect(page.getByLabel("인증 코드")).toHaveValue(/^\d{6}$/);
   await check(page, "code");
 
-  await page.getByRole("button", { name: /샘플 코드 \d+로 인증/ }).click();
+  await page.getByRole("button", { name: "CS로 로그인" }).click();
   clicks += 1;
   await expect(page.getByRole("heading", { name: "주문 상세" })).toBeVisible();
   await expect(page.getByText(orderId)).toBeVisible();
+  await expect(currentRole(page)).toHaveText("현재 역할 CS");
   await check(page, "order-detail");
 
   expect(clicks).toBeLessThanOrEqual(3);

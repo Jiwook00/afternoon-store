@@ -7,21 +7,20 @@ import {
   type Response,
 } from "@playwright/test";
 
-/** 같은 출처 응답 중 일부러 4xx를 받는 요청. 관리자 화면은 열 때 로그인 여부를 먼저 묻는다 */
-function expectedFailure(response: Response): boolean {
+/** 응답 하나를 `401 GET /api/admin/session`처럼 적는다 */
+function describe(response: Response): string {
   const { pathname } = new URL(response.url());
-  return (
-    response.request().method() === "GET" &&
-    pathname === "/api/admin/session" &&
-    response.status() === 401
-  );
+  return `${String(response.status())} ${response.request().method()} ${pathname}`;
 }
+
+/** 같은 출처 응답 중 일부러 4xx를 받는 요청. 관리자 화면은 열 때 로그인 여부를 먼저 묻는다 */
+const alwaysExpected = ["401 GET /api/admin/session"];
 
 /** 컨텍스트 안의 모든 탭에서 생기는 오류를 모은다 */
 class Watch {
   readonly problems: string[] = [];
 
-  constructor(context: BrowserContext) {
+  constructor(context: BrowserContext, expected: readonly string[]) {
     const attach = (page: Page) => {
       page.on("console", (message) => {
         // 4xx·5xx 응답은 아래 response 검사가 허용 목록과 대조한다
@@ -38,7 +37,11 @@ class Watch {
       page.on("response", (response) => {
         const own =
           new URL(response.url()).origin === new URL(page.url()).origin;
-        if (own && response.status() >= 400 && !expectedFailure(response)) {
+        if (
+          own &&
+          response.status() >= 400 &&
+          !expected.includes(describe(response))
+        ) {
           this.problems.push(
             `${String(response.status())} ${response.request().method()} ${response.url()}`,
           );
@@ -80,7 +83,12 @@ function randomIp(): string {
 
 export type Check = (page: Page, label: string) => Promise<void>;
 
-export const test = base.extend<{ check: Check }>({
+export const test = base.extend<{
+  check: Check;
+  /** 이 테스트가 일부러 일으키는 실패 응답(`401 POST /api/admin/verify`) */
+  allowedFailures: string[];
+}>({
+  allowedFailures: [[], { option: true }],
   // 쓰기 요청 속도 제한은 접속자 IP별이다. 테스트마다 다른 IP로 보여 서로 영향을 주지 않게 한다.
   // 헤더는 우리 API 요청에만 붙인다(외부 글꼴 요청에 붙으면 CORS 사전 요청이 막힌다)
   context: async ({ context }, use) => {
@@ -92,8 +100,8 @@ export const test = base.extend<{ check: Check }>({
     );
     await use(context);
   },
-  check: async ({ context }, use, testInfo) => {
-    const watch = new Watch(context);
+  check: async ({ context, allowedFailures }, use, testInfo) => {
+    const watch = new Watch(context, [...alwaysExpected, ...allowedFailures]);
     let step = 0;
     await use(async (page, label) => {
       step += 1;
