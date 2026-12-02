@@ -138,7 +138,7 @@ test("F10 MD가 CS 업무를 고르면 담당과 이유를 묻고, ‘현재 업
   await expect(currentRole(page)).toHaveText("현재 역할 MD");
 
   // 필터와 입력 중인 값: 메뉴의 전환 버튼에서 Esc로 취소해도 그대로다
-  await page.getByRole("button", { name: "상품·재고" }).click();
+  await page.getByRole("button", { name: "상품 관리" }).click();
   await page.getByLabel("재고 범위").selectOption("low");
   await page
     .getByRole("button", { name: "말차 휘낭시에 4개입 상자 수정" })
@@ -153,7 +153,7 @@ test("F10 MD가 CS 업무를 고르면 담당과 이유를 묻고, ‘현재 업
   await expect(ask).toBeHidden();
   await expect(page.getByLabel("옵션 재고")).toHaveValue("5");
   await expect(currentRole(page)).toHaveText("현재 역할 MD");
-  await page.getByRole("button", { name: "상품·재고 목록" }).click();
+  await page.getByRole("button", { name: "상품 목록" }).click();
   await expect(page.getByLabel("재고 범위")).toHaveValue("low");
   await check(page, "kept");
 });
@@ -217,7 +217,7 @@ test("F10 CS가 MD 업무를 고르면 MD로 인증한 뒤 품절·품절 임박
   ).toBeVisible();
   await page.getByRole("button", { name: "MD로 로그인" }).click();
 
-  await expect(page.getByRole("heading", { name: "상품·재고" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "상품 관리" })).toBeVisible();
   await expect(page.getByLabel("재고 범위")).toHaveValue("low");
   await expect(currentRole(page)).toHaveText("현재 역할 MD");
   await check(page, "low");

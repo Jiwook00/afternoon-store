@@ -128,8 +128,7 @@ small {
 small {
   display: block;
 }
-.worklist,
-.tablewrap {
+.worklist {
   margin-block: var(--space-4);
   border-top: 1px solid var(--line-strong);
 }
@@ -143,41 +142,6 @@ small {
   text-align: left;
   border: 0;
   border-bottom: 1px solid var(--line);
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-th,
-td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-th {
-  background: var(--paper-alt);
-  font-weight: 600;
-}
-th:first-child {
-  width: 40%;
-}
-.text-button {
-  border: 0;
-  min-height: 32px;
-  padding: 0;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.brand-mark::before {
-  content: "";
-  display: inline-block;
-  width: 0.5em;
-  height: 0.5em;
-  margin-inline-end: 0.4em;
-  background: var(--brand-ink);
 }
 form {
   margin-block: var(--space-4);
@@ -616,6 +580,53 @@ label.check {
 }
 .orderDetail .actions {
   margin-top: var(--space-3);
+}
+.inventoryProduct {
+  display: grid;
+  grid-template-columns: clamp(4rem, 20%, 6rem) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.inventoryThumb .art {
+  aspect-ratio: 1;
+}
+.inventoryThumb .art-label {
+  display: none;
+}
+.inventoryProduct h2 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.inventoryProduct p,
+.inventoryProduct small {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.inventoryProduct .orderPick {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border-bottom: 0;
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+.inventoryEditor form + form {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.inventoryEditor label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.inventoryFeedback {
+  flex-basis: 100%;
+}
+.inventoryFeedback button {
+  margin-top: var(--space-2);
 }
 @media (max-width: 760px) {
   .orderDesk {

@@ -87,7 +87,7 @@ const roles = {
     example:
       "품절 임박 옵션을 확인하고 ‘말차와 얼 그레이’ 한 상에 담을 상품과 순서를 고릅니다.",
     product: "matcha-financier",
-    scope: "상품·재고와 편성은 MD 담당입니다.",
+    scope: "상품 관리와 편성은 MD 담당입니다.",
   },
   CS: {
     title: "CS · 주문과 배송",
@@ -353,7 +353,7 @@ async function enter(account) {
   toolbar.hidden = false;
   document.querySelector("#currentRole").textContent = "현재 역할 " + role;
   const menu = document.querySelector("#workspace");
-  menu.textContent = role === "MD" ? "상품·재고" : "주문";
+  menu.textContent = role === "MD" ? "상품 관리" : "주문";
   menu.onclick = () => perform(() => openWorkspace());
   const merch = document.querySelector("#merch");
   merch.hidden = role !== "MD";
@@ -503,22 +503,6 @@ const orderFilters = [
 ];
 const stageLabel = (stage) =>
   stage === "승인 확인 중" ? "결제 확인 필요" : stage;
-function table(headers) {
-  const grid = element("table");
-  const head = grid.createTHead().insertRow();
-  for (const label of headers) {
-    const cell = element("th", label);
-    cell.scope = "col";
-    head.append(cell);
-  }
-  const wrapper = element("div");
-  wrapper.className = "tablewrap";
-  wrapper.append(grid);
-  return { wrapper, body: grid.createTBody() };
-}
-function cells(row, values) {
-  for (const value of values) row.insertCell().append(value);
-}
 /** 지금 단계에서 할 수 있는 처리와 그 이유 */
 const nextSteps = {
   "승인 확인 중": [
@@ -930,59 +914,149 @@ function stockLabel(item) {
   if (item.sale !== "판매중") return saleLabel(item.sale);
   if (item.stock === 0) return "품절";
   if (item.stock <= 2) return "품절 임박";
-  return "판매중";
+  return "정상";
 }
-async function inventory(filter) {
-  const records = await api("inventory");
+
+async function inventory(filter, from) {
+  let records = await api("inventory");
+  let selected;
+  const pane = element("section");
+  pane.className = "orderList";
+  pane.setAttribute("aria-label", "상품 목록");
+
   const controls = element("label", "재고 범위 ");
   const select = element("select");
   options(select, [
     ["all", "전체"],
     ["low", "품절·품절 임박"],
+    ["nearly", "품절 임박"],
   ]);
-  select.value = filter === "low" ? "low" : "all";
+  select.value = filter ?? "all";
+  if (!select.value) select.value = "all";
   controls.append(select);
+  const count = element("p");
+  count.className = "count";
+  count.setAttribute("aria-live", "polite");
   const groups = element("div");
+  pane.append(controls, count, groups);
+  const desk = element("div");
+  desk.className = "orderDesk";
+  const placeholder = element(
+    "p",
+    "옵션을 고르면 이 자리에서 재고와 판매 상태를 편집할 수 있습니다.",
+  );
+  placeholder.className = "placeholder";
+  desk.append(pane, placeholder);
+
   function draw() {
+    const low = records.filter((item) =>
+      ["품절", "품절 임박"].includes(stockLabel(item)),
+    );
+    const shown =
+      select.value === "all"
+        ? records
+        : select.value === "low"
+          ? low
+          : low.filter((item) => stockLabel(item) === "품절 임박");
     groups.replaceChildren();
-    for (const brand of brands) {
-      const items = records.filter(
-        (item) =>
-          item.brand === brand.id &&
-          (select.value !== "low" ||
-            ["품절", "품절 임박"].includes(stockLabel(item))),
+    count.textContent = shown.length + "개 옵션";
+    if (!shown.length) {
+      groups.append(
+        element(
+          "p",
+          select.value !== "all" && !low.length
+            ? "품절·품절 임박 옵션을 모두 처리했습니다."
+            : "선택한 재고 범위에 맞는 옵션이 없습니다.",
+        ),
       );
+    }
+
+    for (const product of products) {
+      const items = shown.filter((item) => item.productId === product.id);
       if (!items.length) continue;
-      const title = element("h2", brand.name);
-      const grid = table(["상품", "옵션", "재고", "판매 상태"]);
+      const card = element("article");
+      card.className = "inventoryProduct";
+      const photo = element("div");
+      photo.className = "inventoryThumb";
+      photo.innerHTML = art(product);
+      const info = element("div");
+      const brand = brands.find((brand) => brand.id === product.brand);
+      info.append(
+        element("small", brand.name),
+        element("h2", product.name),
+        element("p", "판매 상태 · " + items[0].sale),
+      );
       for (const item of items) {
-        const open = button(item.product, () =>
-          inventoryEditor(item, select.value),
-        );
-        open.className = "text-button brand-mark";
-        open.dataset.brand = brand.id;
+        const open = button("", () => {
+          selected = item.key;
+          const editor = inventoryEditor(
+            item,
+            () => inventory(select.value, item.key),
+            reconcile,
+          );
+          desk.lastElementChild.replaceWith(editor);
+          desk.classList.add("open");
+          draw();
+          focusAfter = editor.querySelector("h2");
+        });
+        open.className = "orderPick";
+        open.dataset.option = item.key;
         open.setAttribute(
           "aria-label",
           item.product + " " + item.option + " 수정",
         );
-        cells(grid.body.insertRow(), [
-          open,
-          item.option,
-          item.stock + "개",
-          stockLabel(item),
-        ]);
+        if (item.key === selected) open.setAttribute("aria-current", "true");
+        const stock = element("span", item.stock + "개 · " + stockLabel(item));
+        stock.id = "stock-" + item.key;
+        open.setAttribute("aria-describedby", stock.id);
+        open.append(element("strong", item.option), stock);
+        info.append(open);
       }
-      groups.append(title, grid.wrapper);
+      card.append(photo, info);
+      groups.append(card);
     }
-    if (!groups.children.length)
-      groups.append(element("p", "해당하는 옵션이 없습니다."));
   }
+
+  function reconcile(item, field, value) {
+    records = records.map((row) =>
+      (
+        field === "sale"
+          ? row.productId === item.productId
+          : row.key === item.key
+      )
+        ? { ...row, [field]: value }
+        : row,
+    );
+    draw();
+  }
+
   select.onchange = draw;
-  section("상품·재고", controls, groups);
   draw();
+  section("상품 관리", desk);
+  if (from)
+    focusAfter =
+      groups.querySelector(`[data-option="${CSS.escape(from)}"]`) ?? select;
 }
-function inventoryEditor(item, filter) {
-  const back = button("상품·재고 목록", () => inventory(filter));
+
+function inventoryEditor(item, backToList, reconcile) {
+  const box = element("section");
+  box.className = "orderDetail inventoryEditor";
+  box.setAttribute("aria-labelledby", "inventory-title");
+  const title = element("h2", item.product + " · " + item.option);
+  title.id = "inventory-title";
+  title.tabIndex = -1;
+  const summary = element("p");
+  function updateSummary() {
+    summary.textContent =
+      "판매 상태 " +
+      item.sale +
+      " · " +
+      item.stock +
+      "개 · " +
+      stockLabel(item);
+  }
+  updateSummary();
+
   const qty = element("input");
   Object.assign(qty, {
     type: "number",
@@ -991,66 +1065,124 @@ function inventoryEditor(item, filter) {
     required: true,
     value: item.stock,
   });
-  const qtyLabel = element("label", "옵션 재고 ");
-  qtyLabel.append(qty);
-  const stockForm = element("form");
-  stockForm.append(qtyLabel, element("button", "재고 저장"));
-  stockForm.onsubmit = (event) => {
-    event.preventDefault();
-    void perform(async () => {
-      const result = await api("inventory", {
-        key: item.key,
-        before: item.stock,
-        qty: qty.valueAsNumber,
-      });
-      updateShop();
-      inventoryEditor({ ...item, stock: result.stock }, filter);
-      message.textContent =
-        "재고를 저장했습니다. " + item.stock + "개 → " + result.stock + "개";
-    });
-  };
   const sale = element("select");
   options(
     sale,
-    ["판매중", "판매중지", "숨김"].map((value) => [value, saleLabel(value)]),
+    ["판매중", "판매중지", "숨김"].map((value) => [value, value]),
   );
   sale.value = item.sale;
-  const saleLabelNode = element("label", "상품 전체 판매 상태 ");
-  saleLabelNode.append(sale);
-  const saleForm = element("form");
-  saleForm.append(saleLabelNode, element("button", "판매 상태 저장"));
-  saleForm.onsubmit = (event) => {
-    event.preventDefault();
-    void perform(async () => {
-      const result = await api("sale", {
-        product: item.productId,
-        before: item.sale,
-        status: sale.value,
-      });
-      updateShop();
-      inventoryEditor({ ...item, sale: result.sale }, filter);
-      message.textContent = "판매 상태를 저장했습니다.";
-    });
-  };
+
+  function edit(field, control, label, saveLabel, path, payload, describe) {
+    const form = element("form");
+    const inputLabel = element("label", label + " ");
+    inputLabel.append(control);
+    const feedback = element("div");
+    feedback.className = "inventoryFeedback";
+    feedback.hidden = true;
+    form.append(
+      inputLabel,
+      Object.assign(element("button", saveLabel), { className: "primary" }),
+      feedback,
+    );
+
+    function showFeedback(text, className) {
+      const result = element("p", text);
+      result.className = className;
+      result.tabIndex = -1;
+      feedback.replaceChildren(result);
+      feedback.hidden = false;
+      focusAfter = result;
+    }
+
+    function apply(value) {
+      item = { ...item, [field]: value };
+      control.value = value;
+      updateSummary();
+      reconcile(item, field, value);
+    }
+
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      if (task.inert) return;
+      void perform(async () => {
+        feedback.hidden = true;
+        const before = item[field];
+        const proposed =
+          field === "stock" ? control.valueAsNumber : control.value;
+        try {
+          const result = await api(path, { before, ...payload(proposed) });
+          updateShop();
+          apply(result[field]);
+          showFeedback(
+            saveLabel.replace(" 저장", "를 저장했습니다. ") +
+              describe(before) +
+              " → " +
+              describe(result[field]),
+            "result",
+          );
+        } catch (error) {
+          if (error.status !== 409) throw error;
+          const latest = (await api("inventory")).find(
+            (row) => row.key === item.key,
+          )[field];
+          showFeedback(
+            "입력한 " +
+              describe(proposed, true) +
+              " · 최신 " +
+              describe(latest, true),
+            "flag",
+          );
+          feedback.append(
+            button("최신 값으로 다시 편집", () => {
+              apply(latest);
+              feedback.hidden = true;
+              focusAfter = control;
+            }),
+          );
+          throw new Error(
+            "다른 곳에서 값이 바뀌었습니다. 최신 값으로 다시 편집해 주세요.",
+            {
+              cause: error,
+            },
+          );
+        }
+      }, saving);
+    };
+    return form;
+  }
 
   const preview = element("div");
   preview.className = "productPreview";
   preview.innerHTML = art(
     products.find((product) => product.id === item.productId),
   );
-  preview.append(
-    element("strong", item.product),
-    element("span", money(item.price)),
-    element("span", stockLabel(item) + " · " + item.stock + "개"),
-  );
-  section(
-    item.product + " · " + item.option,
-    back,
-    stockForm,
-    saleForm,
-    element("h2", "상점 미리보기"),
+  preview.append(element("span", money(item.price)));
+  box.append(
+    button("상품 목록", backToList),
+    title,
+    summary,
+    edit(
+      "stock",
+      qty,
+      "옵션 재고",
+      "재고 저장",
+      "inventory",
+      (qty) => ({ key: item.key, qty }),
+      (value, named) => (named ? "재고 " : "") + value + "개",
+    ),
+    edit(
+      "sale",
+      sale,
+      "상품 전체 판매 상태",
+      "판매 상태 저장",
+      "sale",
+      (status) => ({ product: item.productId, status }),
+      (value, named) => (named ? "판매 상태 " : "") + value,
+    ),
+    element("h3", "상점 미리보기"),
     preview,
   );
+  return box;
 }
 async function restore() {
   try {
