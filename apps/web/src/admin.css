@@ -457,6 +457,7 @@ input[type="radio"] {
 .lead,
 .roleCard,
 .orderDesk,
+.worklist,
 dialog {
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -478,7 +479,7 @@ dialog h2 {
   margin: 0;
   font-weight: 600;
 }
-/* ── CS 주문(F12) ─────────────────────────────────── */
+/* ── 오늘 할 일(F11)과 CS 주문(F12) ─────────────────────────────────── */
 #message[data-state="busy"]::before {
   content: "◌ ";
 }
@@ -487,6 +488,23 @@ dialog h2 {
 }
 #message[data-state="done"] {
   color: var(--ok);
+}
+.worklist .split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+}
+.worklist .split > button:first-child {
+  border-bottom: 0;
+}
+.worklist .split > button + button {
+  width: auto;
+  min-height: 0;
+  margin: var(--space-2) 0;
+  border: 1px solid var(--cold);
+  color: var(--cold);
+  text-align: center;
 }
 .orderDesk {
   display: grid;

@@ -401,40 +401,82 @@ async function openWorkspace(filter) {
   return orders(typeof filter === "string" ? { status: filter } : filter);
 }
 
+// ── 오늘 할 일(F11): 현재 역할 → 내 업무별 건수 → 다른 역할 업무 ─────────
 async function dashboard() {
-  const summary = await api("tasks");
+  const [summary, stock] = await Promise.all([
+    api("tasks"),
+    role === "MD" ? api("inventory") : null,
+  ]);
   if (!destination?.order || role === "CS") clearDestination();
-  const rows = [
-    ["dispatch", summary.dispatch, "냉장 " + summary.cold + "건 포함"],
-    ["tracking", summary.tracking],
-    ["inquiry", summary.inquiry],
-    ["low", summary.low],
-  ];
-  if (summary.payment) rows.unshift(["payment", summary.payment]);
-  const list = element("ul");
-  list.className = "worklist";
-  for (const [filter, count, hint] of rows) {
-    const job = jobs[filter];
-    const row = element("li");
+  const hints = {
+    payment: "승인 대조 전에는 출고할 수 없습니다",
+    dispatch: summary.cold ? "냉장 " + summary.cold + "건 포함" : "",
+  };
+  if (stock) {
+    const labels = stock.map(stockLabel);
+    const count = (label) => labels.filter((value) => value === label).length;
+    hints.low = "품절 " + count("품절") + " · 임박 " + count("품절 임박");
+  }
+  const keys = Object.keys(jobs);
+  const mine = keys.filter((key) => jobs[key].role === role);
+  const rest = keys.filter((key) => jobs[key].role !== role);
+  const done = mine.every((key) => !summary[key]);
+
+  function row(key) {
+    const job = jobs[key];
+    const count = summary[key];
+    const item = element("li");
     const link = element(
       "button",
-      job.label + " " + count + (filter === "low" ? "개 옵션" : "건"),
+      job.label + " " + count + (key === "low" ? "개 옵션" : "건"),
     );
     link.type = "button";
     link.onclick = () =>
       role === job.role
-        ? perform(() => openWorkspace(filter))
-        : askSwitch(link, { role: job.role, filter }, job.reason, job.place);
+        ? perform(() => openWorkspace(key))
+        : askSwitch(
+            link,
+            { role: job.role, filter: key },
+            job.reason,
+            job.place,
+          );
+    const hint = count ? hints[key] : "남은 업무 없음";
     if (hint) link.append(element("small", hint));
     if (role !== job.role) {
       const owner = element("small", job.role + " 담당 · 전환 필요");
       owner.className = "owner";
       link.append(owner);
     }
-    row.append(link);
-    list.append(row);
+    item.append(link);
+    if (key === "dispatch" && role === "CS") {
+      item.className = "split";
+      item.append(
+        button("냉장만 보기 " + summary.cold + "건", () =>
+          openWorkspace({ status: "dispatch", cold: true }),
+        ),
+      );
+    }
+    return item;
   }
-  section("오늘 할 일", list);
+  function group(title, keysOf, tag) {
+    const box = element("section");
+    const heading = element("h2", title);
+    heading.id = "work-" + (tag === "ol" ? "mine" : "rest");
+    box.setAttribute("aria-labelledby", heading.id);
+    const list = element(tag);
+    list.className = "worklist";
+    list.append(...keysOf.map(row));
+    box.append(heading, list);
+    return box;
+  }
+  section(
+    "오늘 할 일",
+    group("내 업무 · " + role, mine, "ol"),
+    ...(done
+      ? [element("p", "오늘 " + role + " 업무를 모두 마쳤습니다.")]
+      : []),
+    group("다른 역할 업무", rest, "ul"),
+  );
 }
 
 // ── CS 주문(F12): 필터 목록 옆(390px은 아래)에 주문 상세 ──────────────────
