@@ -58,7 +58,7 @@
  * @property {number} total
  */
 
-/** @typedef {"sets" | "pairs" | "blurbs" | "badges" | "order" | "banner" | "layout"} MerchKind */
+/** @typedef {"sets" | "pairs" | "blurbs" | "badges" | "order" | "banner" | "layout" | "detail"} MerchKind */
 
 /**
  * @typedef {object} MerchSet
@@ -90,6 +90,7 @@
  * @property {string[]} layout 홈 영역 순서(homeSections의 id)
  * @property {MerchSet[]} sets
  * @property {Record<string, string[]>} pairs
+ * @property {Record<string, string[]>} detail 상품 상세에서 구매 영역 아래에 보일 영역(detailSections의 id) 순서. 빠진 영역은 숨김
  * @property {Record<string, string>} blurbs
  * @property {Record<string, string>} badges
  * @property {string[]} order
@@ -366,6 +367,7 @@ export function quote(lines) {
 //   order  key "all"       value [상품 id] 진열 순서(빠진 상품은 기본 순서대로 뒤에 붙인다)
 //   banner key "all"       value { title, line, image, link } 홈 배너. 행이 없으면 첫 번째 한 상을 따른다
 //   layout key "all"       value [홈 영역 id] 영역 순서(빠진 영역은 기본 순서대로 뒤에 붙인다)
+//   detail key 상품 id     value [상세 영역 id 0~2개] 보일 영역과 순서(빠진 영역은 숨긴다)
 /** @type {MerchKind[]} */
 export const merchKinds = [
   "sets",
@@ -375,6 +377,7 @@ export const merchKinds = [
   "order",
   "banner",
   "layout",
+  "detail",
 ];
 /** @type {string[]} */
 export const badgeOptions = ["신상품", "선물 추천", "한정"];
@@ -413,6 +416,13 @@ export const homeSections = [
   { id: "all", label: "전체 상품" },
 ];
 
+// 상품 상세에서 순서와 표시 여부를 바꿀 수 있는 영역. 사진·옵션·가격·구매 영역은 위에 고정이다.
+/** @type {{ id: string, label: string }[]} */
+export const detailSections = [
+  { id: "pairs", label: "함께 곁들이면 좋은" },
+  { id: "story", label: "브랜드 이야기" },
+];
+
 /** @type {Merch} */
 export const merchDefaults = {
   banner: null,
@@ -449,6 +459,9 @@ export const merchDefaults = {
     cake: ["butter", "jam", "tea"],
     jam: ["cake", "butter"],
   },
+  detail: Object.fromEntries(
+    products.map((p) => [p.id, detailSections.map((s) => s.id)]),
+  ),
   blurbs: {
     "matcha-financier": "가장자리는 바삭, 속은 촉촉한 말차",
     "matcha-baum": "결마다 말차 향이 밴 얇은 바움쿠헨",
@@ -617,6 +630,14 @@ export function cleanMerch(kind, key, value) {
       return;
     return ids;
   }
+  if (kind === "detail") {
+    if (!Array.isArray(value)) return;
+    const shown = /** @type {unknown[]} */ (value).filter(
+      /** @returns {id is string} */ (id) =>
+        detailSections.some((s) => s.id === id),
+    );
+    return shown.length === value.length && unique(shown) ? shown : undefined;
+  }
   if (kind === "blurbs") return text(value, 50);
   if (kind === "badges")
     return typeof value === "string" &&
@@ -642,6 +663,8 @@ export function mergeMerch(rows = []) {
       merged.banner = /** @type {MerchBanner} */ (clean);
     else if (kind === "pairs")
       merged.pairs[key] = /** @type {string[]} */ (clean);
+    else if (kind === "detail")
+      merged.detail[key] = /** @type {string[]} */ (clean);
     else if (kind === "blurbs")
       merged.blurbs[key] = /** @type {string} */ (clean);
     else if (kind === "badges")
