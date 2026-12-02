@@ -224,9 +224,85 @@ legend {
   gap: var(--space-1);
   margin-block: var(--space-3);
 }
-.field > span {
+.field > span,
+.field > label {
   font-size: var(--text-sm);
   font-weight: 600;
+}
+select {
+  max-width: 100%;
+}
+/* 홈 편성(F14): 1280px은 편집 옆에 상점 홈 미리보기, 390px은 대상 → 편집 → 미리보기 → 변경 요약 */
+.homeMerch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  grid-template-areas:
+    "edit preview"
+    "foot preview";
+  gap: 0 var(--space-6);
+  align-items: start;
+}
+.homeMerchEdit {
+  grid-area: edit;
+  min-width: 0;
+}
+.homeMerchFoot {
+  grid-area: foot;
+  min-width: 0;
+}
+.homePreview {
+  grid-area: preview;
+  position: sticky;
+  top: 48px;
+  min-width: 0;
+}
+.homePreview h2 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.homePreview .lead {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+.homePreview iframe {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 160px);
+  min-height: 480px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+}
+.hint {
+  padding: var(--space-2) var(--space-3);
+  background: var(--paper-alt);
+  font-size: var(--text-sm);
+}
+.bannerImages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+.bannerImages legend {
+  grid-column: 1 / -1;
+}
+.bannerImages label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  font-size: var(--text-sm);
+}
+.bannerImages img {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--paper-alt);
+}
+.bannerImages label:has(input:checked) img {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
 }
 .wide {
   width: 100%;
@@ -648,6 +724,21 @@ label.check {
   }
   .merchPreview {
     position: static;
+  }
+  .homeMerch {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "edit"
+      "preview"
+      "foot";
+  }
+  .homePreview {
+    position: static;
+    margin-top: var(--space-4);
+  }
+  .homePreview iframe {
+    height: 70vh;
+    min-height: 420px;
   }
   .pairsPreview {
     --cols: 2;

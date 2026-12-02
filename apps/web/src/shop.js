@@ -49,6 +49,12 @@ const strength = { level1: "#c9d3a3", level3: "#8fa25e", level5: "#4f6a35" };
 
 let lines = [];
 let merch = structuredClone(merchDefaults);
+// 관리자 홈 편성의 미리보기(/?preview). 관리자 창이 보낸 저장 전 초안을 저장된 편성 대신 쓰고, 같은 코드로 그린다.
+// 미리보기 안의 링크·버튼은 움직이지 않고 Tab으로도 들어가지 않는다.
+const preview =
+  new URLSearchParams(location.search).has("preview") &&
+  window.parent !== window;
+let draftMerch = null;
 
 const productById = (id) => products.find((p) => p.id === id);
 const brandOf = (p) => brands.find((b) => b.id === p.brand);
@@ -848,7 +854,8 @@ async function render(sync = false) {
       api("merch").catch(() => null),
     ]);
     if (current !== version) return;
-    if (merchView) merch = merchView;
+    if (draftMerch) merch = draftMerch;
+    else if (merchView) merch = merchView;
     for (const p of products) {
       p.sale = sales[p.id] || "판매중";
       for (const v of p.variants) {
@@ -910,6 +917,7 @@ async function render(sync = false) {
     document.title = title ? title + " · 오후상점" : "오후상점";
     main.dataset.route = route;
     markNav(name);
+    if (preview) quiet();
   } catch {
     if (current === version) {
       main.innerHTML =
@@ -918,6 +926,50 @@ async function render(sync = false) {
     }
   }
 }
+// ── 관리자 미리보기 ──────────────────────────────────────────────────────
+function quiet() {
+  for (const node of document.querySelectorAll("a, button, input, select"))
+    node.tabIndex = -1;
+}
+if (preview) {
+  document.documentElement.dataset.preview = "";
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (!e.target.closest("a, button")) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+  let lastAnchor = "";
+  window.addEventListener("message", (e) => {
+    if (
+      e.origin !== location.origin ||
+      e.source !== window.parent ||
+      e.data?.type !== "afternoon.merch-draft"
+    )
+      return;
+    draftMerch = merch = e.data.merch;
+    if (!main.dataset.route) return;
+    home();
+    quiet();
+    // 편집 대상이 바뀌었을 때만 그 영역으로 옮긴다. 이 창 안에서만 스크롤한다(관리자 화면은 그대로)
+    const anchor = e.data.anchor || "";
+    if (anchor === lastAnchor) return;
+    lastAnchor = anchor;
+    const target = anchor && main.querySelector(anchor);
+    window.scrollTo(
+      0,
+      target ? target.getBoundingClientRect().top + window.scrollY : 0,
+    );
+  });
+  window.parent.postMessage(
+    { type: "afternoon.preview-ready" },
+    location.origin,
+  );
+}
+
 const returned = new URLSearchParams(location.search);
 if (returned.has("payment")) void returnToss(returned);
 else void render();
