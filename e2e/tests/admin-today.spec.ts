@@ -88,9 +88,13 @@ test("F11 MD 오늘 할 일은 품절·품절 임박 옵션 수가 먼저이고,
   await check(page, "md-today");
 
   await low.click();
-  await expect(page.getByRole("heading", { name: "상품·재고" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "상품 관리" })).toBeVisible();
   await expect(page.getByLabel("재고 범위")).toHaveValue("low");
-  await expect(page.locator("tbody tr")).toHaveCount(count);
+  await expect(
+    page
+      .getByRole("region", { name: "상품 목록" })
+      .getByRole("button", { name: / 수정$/ }),
+  ).toHaveCount(count);
   await expect(currentRole(page)).toHaveText("현재 역할 MD");
   await check(page, "md-low");
 });

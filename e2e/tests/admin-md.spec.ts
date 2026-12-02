@@ -21,7 +21,7 @@ test("F5 MD가 옵션 재고를 0으로 바꾸면 열려 있던 상점 탭이 �
   const admin = await context.newPage();
   await admin.goto("/admin.html");
   await signIn(admin, "MD");
-  await admin.getByRole("button", { name: "상품·재고" }).click();
+  await admin.getByRole("button", { name: "상품 관리" }).click();
   await admin
     .getByRole("button", { name: "말차 바움쿠헨 3개입 상자 수정" })
     .click();
