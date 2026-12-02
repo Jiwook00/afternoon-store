@@ -8,7 +8,7 @@ import { Db } from "../db/db";
 import type { LedgerSnapshot } from "../ledger/ledger";
 import { ensureSamples } from "../shop/samples";
 import { ShopService, type OrderAction } from "../shop/shop.service";
-import { adminOrder, isCold, isPickup, type OrderRow } from "./admin-order";
+import { adminOrder, isCold, type OrderRow } from "./admin-order";
 import { inventoryOf } from "./inventory";
 
 const ACTIONS: OrderAction[] = ["pack", "ship", "deliver", "cancel", "recover"];
@@ -17,12 +17,10 @@ const ADDRESS_REASONS = ["배송지 확인 요청", "배송지 변경 문의"];
 export interface Tasks {
   /** 승인 확인이 필요한 주문 */
   payment: number;
-  /** 출고 대기(결제완료 배송 주문) */
+  /** 출고 대기(결제완료) */
   dispatch: number;
   /** 그중 냉장 포장 */
   cold: number;
-  /** 픽업 준비 대기(결제완료 픽업 주문) */
-  pickup: number;
   /** 송장 등록 대기(배송준비중) */
   tracking: number;
   /** 미처리 문의 */
@@ -57,12 +55,10 @@ export class CsService {
       inventoryOf(this.db, session),
     ]);
     const paid = orders.rows.filter((row) => row.stage === "결제완료");
-    const shipped = paid.filter((row) => !isPickup(row));
     return {
       payment: orders.rows.filter((row) => row.stage === "승인 확인 중").length,
-      dispatch: shipped.length,
-      cold: shipped.filter(isCold).length,
-      pickup: paid.length - shipped.length,
+      dispatch: paid.length,
+      cold: paid.filter(isCold).length,
       tracking: orders.rows.filter((row) => row.stage === "배송준비중").length,
       inquiry: orders.rows.filter((row) => row.inquiry && !row.inquiry_closed)
         .length,

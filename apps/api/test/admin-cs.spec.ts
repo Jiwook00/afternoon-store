@@ -51,7 +51,6 @@ interface Tasks {
   payment: number;
   dispatch: number;
   cold: number;
-  pickup: number;
   tracking: number;
   inquiry: number;
   low: number;
@@ -161,41 +160,6 @@ describe("D8 tasks 집계", () => {
     await act(cs, cold.id, { action: "pack" }).expect(201);
     const res = await cs.get("tasks").expect(200);
     expect(res.body).toMatchObject({ dispatch: 1, tracking: 2 });
-  });
-
-  it("D9 결제완료 픽업 주문은 출고 대기·냉장에 들어가지 않고 픽업 준비로 따로 센다", async () => {
-    const cs = await openAdmin(t.app, "CS");
-    await cs.get("tasks").expect(200); // 샘플 7건
-    const pickup = {
-      store: "uji-hours-tea-house",
-      at: "2026-12-03T11:30+09:00",
-    };
-    const items = [
-      {
-        key: "matcha-financier/box4",
-        name: "말차 휘낭시에",
-        label: "상자",
-        price: 18_000,
-        qty: 1,
-      },
-    ];
-    for (const stage of ["결제완료", "결제완료", "승인 확인 중"]) {
-      const id = randomUUID();
-      await t.pool.query("INSERT INTO payments VALUES($1,18000,'shop',true)", [
-        id,
-      ]);
-      await t.pool.query(
-        "INSERT INTO shop_orders(id,session,receipt,stage) VALUES($1,$2,$3,$4)",
-        [id, cs.session, { total: 18_000, fee: 0, items, pickup }, stage],
-      );
-    }
-    const res = await cs.get("tasks").expect(200);
-    expect(res.body).toMatchObject({
-      payment: 2,
-      dispatch: 2,
-      cold: 1,
-      pickup: 2,
-    });
   });
 
   it("D8 재고 부족·판매중지 옵션 수(low)가 MD의 변경을 따라간다", async () => {

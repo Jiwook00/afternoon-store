@@ -1,12 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  addresses,
-  deliveryNotes,
-  pickupSlots,
-  stores,
-} from "@afternoon/catalog";
+import { addresses, deliveryNotes } from "@afternoon/catalog";
 import request from "supertest";
 import { TOSS_CONFIG, type TossConfig } from "../src/payments/toss/toss.config";
 import { digest } from "../src/admin/admin-cookie";
@@ -79,11 +74,6 @@ async function rowsOf(
     merch: await by("shop_merch"),
     merchLog: await by("shop_merch_log"),
     orders: await by("shop_orders"),
-    pickupOrders: await count(
-      t.pool,
-      "shop_orders WHERE session=$1 AND receipt ? 'pickup'",
-      [session],
-    ),
     toss: await by("shop_toss"),
     payments: await ledger("payments", "id"),
     approvals: await ledger("payment_approvals"),
@@ -93,7 +83,7 @@ async function rowsOf(
   };
 }
 
-/** 주문(배송·픽업·토스)·재고·판매 상태·편성·열람 기록이 모두 있는 체험 공간 */
+/** 주문·재고·판매 상태·편성·열람 기록이 모두 있는 체험 공간 */
 async function busyWorkspace(): Promise<string> {
   const md = await openAdmin(t.app, "MD");
   const cs = await openAdmin(t.app, "CS", { session: md.session });
@@ -106,20 +96,6 @@ async function busyWorkspace(): Promise<string> {
       note: deliveryNotes[0],
       simulateFailure: false,
       items: [{ key: "jam/small", qty: 1 }],
-    })
-    .expect(201);
-  // 매장 픽업 주문. 내일 마지막 픽업 시간은 언제 주문해도 고를 수 있다
-  const teaHouse = stores[0];
-  if (!teaHouse) throw new Error("매장이 없다");
-  await shop
-    .post("orders", {
-      id: randomUUID(),
-      simulateFailure: false,
-      items: [{ key: "matcha-baum/box3", qty: 1 }],
-      pickup: {
-        store: teaHouse.id,
-        at: pickupSlots(teaHouse, new Date()).at(-1),
-      },
     })
     .expect(201);
   // 결제창을 연 상태의 토스 주문(딸기 프리저브 1개 8,500원 + 배송비 3,000원)

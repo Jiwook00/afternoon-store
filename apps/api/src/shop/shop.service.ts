@@ -22,7 +22,6 @@ import {
   widgetKeys,
 } from "../payments/toss/toss.config";
 import { orderQuote, skus, type ReceiptItem } from "./catalog";
-import { CLOCK, type Clock } from "./clock";
 import { parseOrderInput } from "./order-input";
 import { ensureSamples } from "./samples";
 import { reserveStock } from "./stock";
@@ -91,7 +90,6 @@ export class ShopService {
   constructor(
     private readonly db: Db,
     @Inject(TOSS_CONFIG) private readonly toss: TossConfig,
-    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /** 상점 화면이 읽는 상태. 처음 연 세션이면 샘플 주문부터 만든다 */
@@ -127,19 +125,19 @@ export class ShopService {
   }
 
   /**
-   * 가상 결제 주문. 배송 주문과 픽업 주문이 같은 경로다. 금액은 서버가 catalog로 다시 계산하고, 재고 차감·주문·장부를 한 트랜잭션에 쓴다.
+   * 가상 결제 주문. 금액은 서버가 catalog로 다시 계산하고, 재고 차감·주문·장부를 한 트랜잭션에 쓴다.
    * 같은 주문번호를 같은 내용으로 다시 보내면 같은 id를 돌려준다(화면 재시도). 내용이 다르면 409.
    */
   async createOrder(
     session: string,
     body: unknown,
   ): Promise<{ id: string } | TossOrder> {
-    const input = parseOrderInput(body, this.clock());
+    const input = parseOrderInput(body);
     await ensureSamples(this.db, session);
-    // 픽업 주문은 배송지·메모 대신 매장과 픽업 시간을 영수증에 담는다(결정 022)
     const receipt = {
-      ...orderQuote(input.items, "pickup" in input.receive),
-      ...input.receive,
+      ...orderQuote(input.items),
+      address: input.address,
+      note: input.note,
       simulateFailure: input.simulateFailure,
       giftBag: input.giftBag,
     };
