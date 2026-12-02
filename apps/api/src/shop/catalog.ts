@@ -36,12 +36,6 @@ export interface ReceiptItem {
   qty: number;
 }
 
-/** 픽업 주문의 영수증 필드. 시간은 한국 시간 "YYYY-MM-DDTHH:mm+09:00" */
-export interface Pickup {
-  store: string;
-  at: string;
-}
-
 export type OrderQuote = Quote & { items: ReceiptItem[] };
 
 const MAX_QTY = 999;
@@ -75,10 +69,10 @@ export function checkedItems(input: unknown): CheckedItem[] {
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
-/** 서버가 다시 계산한 금액과 영수증 품목. 픽업 주문이면 배송비 0 */
-export function orderQuote(items: CheckedItem[], pickup = false): OrderQuote {
+/** 서버가 다시 계산한 금액과 영수증 품목 */
+export function orderQuote(items: CheckedItem[]): OrderQuote {
   return {
-    ...quote(items, { pickup }),
+    ...quote(items),
     items: items.map(({ product, variant, key, qty }) => ({
       key,
       name: product.name,
