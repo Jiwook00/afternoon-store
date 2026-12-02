@@ -182,12 +182,124 @@ export const brands = [
 ];
 
 // 이미지 경로 규칙. 파일이 아직 없으면 화면은 브랜드 바탕색 판으로 대신 보여 준다.
-/** @type {Record<"product" | "brand" | "set", (id: string) => string>} */
+// 브랜드·매장은 휴대폰용 세로 사진을 같은 이름 뒤에 -m을 붙여 둔다.
+/** @type {Record<"product" | "brand" | "set" | "store", (id: string) => string>} */
 export const imagePath = {
   product: (id) => "/img/products/" + id + ".jpg",
   brand: (id) => "/img/brands/" + id + ".jpg",
   set: (id) => "/img/sets/" + id + ".jpg",
+  store: (id) => "/img/stores/" + id + ".jpg",
 };
+
+// ── 매장 ─────────────────────────────────────────────────────────────────
+// 가상 매장이다. 주소·동네 이름·지도·전화번호를 두지 않는다(결정 022).
+// 매장과 브랜드는 따로 두고 brands로 연결한다. 연결된 브랜드관에만 '매장에서' 영역이 생기고,
+// 매장에서 받을 수 있는 상품(픽업)도 이 연결로 정한다. 문구는 무엇을, 몇 분, 예약이 필요한지만 쓴다.
+
+/**
+ * @typedef {object} StoreSpot 자리 안내 한 칸. 입구에서 가까운 순서
+ * @property {string} name
+ * @property {string} where 매장 안 위치
+ * @property {string} note 그 자리에서 하는 것
+ */
+
+/**
+ * @typedef {object} StoreActivity 매장에서 하는 것
+ * @property {"tasting" | "pickup"} id
+ * @property {string} title
+ * @property {string} summary 브랜드관에 보이는 한 줄
+ * @property {string} detail 매장 페이지 설명
+ * @property {[string, string][]} facts [이름, 값] 시간·예약 여부
+ * @property {string} action 매장 페이지 버튼 이름
+ */
+
+/**
+ * @typedef {object} Store
+ * @property {string} id
+ * @property {string} name
+ * @property {string} line 매장 페이지 첫 줄
+ * @property {string[]} brands 매장에 자리가 있는 브랜드 id
+ * @property {[string, string][]} hours [이름, 시간] 한국 시간
+ * @property {StoreSpot[]} spots
+ * @property {StoreActivity[]} activities
+ */
+
+/** @type {Store[]} */
+export const stores = [
+  {
+    id: "uji-hours-tea-house",
+    name: "Uji Hours 티 하우스",
+    line: "Uji Hours 단독 매장. 말차 진하기를 마셔 보고 고르고, 웹에서 주문한 상품을 받습니다.",
+    brands: ["uji-hours"],
+    hours: [
+      ["매장", "매일 11:00~20:00"],
+      ["시음", "12:00~19:00 · 예약"],
+      ["픽업", "11:30~19:30 · 30분 단위"],
+    ],
+    spots: [
+      {
+        name: "픽업 선반",
+        where: "입구 옆",
+        note: "웹에서 주문한 상품을 받습니다",
+      },
+      {
+        name: "시음 바",
+        where: "안쪽",
+        note: "진하기 1·3·5단계를 한 잔씩 비교합니다",
+      },
+    ],
+    activities: [
+      {
+        id: "tasting",
+        title: "진하기 비교 시음",
+        summary: "1·3·5단계를 한 잔씩 비교, 15분 · 예약",
+        detail:
+          "같은 찻잎으로 블렌딩 비율만 다른 1·3·5단계 말차를 한 잔씩 마셔 보고, 파우더를 고를 단계를 정합니다.",
+        facts: [
+          ["시간", "15분"],
+          ["예약", "필요"],
+          ["운영", "12:00~19:00"],
+        ],
+        action: "시음 예약",
+      },
+      {
+        id: "pickup",
+        title: "매장 픽업",
+        summary: "웹에서 주문하고 매장에서 받기 · 배송비 없음",
+        detail:
+          "웹에서 주문할 때 받을 시간을 고르고, 그 시간에 픽업 선반에서 받습니다. 주문한 시각 1시간 뒤부터 오늘과 내일 중에 고릅니다.",
+        facts: [
+          ["시간", "11:30~19:30, 30분 단위"],
+          ["배송비", "없음"],
+        ],
+        action: "매장 픽업 주문",
+      },
+    ],
+  },
+];
+
+// 없는 브랜드를 연결하면 불러오는 순간 실패한다(상품의 brandOf와 같다).
+for (const s of stores)
+  for (const id of s.brands)
+    if (!brands.some((b) => b.id === id))
+      throw new Error("매장에 연결한 브랜드가 없다: " + id);
+
+/**
+ * @param {string} id
+ * @returns {Store | undefined}
+ */
+export function store(id) {
+  return stores.find((s) => s.id === id);
+}
+
+/**
+ * 이 브랜드의 자리가 있는 매장
+ * @param {string} brandId
+ * @returns {Store[]}
+ */
+export function storesOf(brandId) {
+  return stores.filter((s) => s.brands.includes(brandId));
+}
 
 // variants: [옵션 id, 표시 이름, 가격, 초기 재고]
 // 초기 재고에 품절(얼 그레이 20개 0)과 품절 임박(말차 휘낭시에 2)을 하나씩 둔다. 관리자에 할 일이 생기게 하려는 값이다.

@@ -23,6 +23,8 @@ import {
   detailSections,
   bannerOf,
   bannerImages,
+  stores,
+  storesOf,
 } from "@afternoon/catalog";
 
 const main = document.querySelector("main");
@@ -309,12 +311,55 @@ function brandPage(b) {
   main.innerHTML = `<section class="brandBanner" data-brand="${b.id}" aria-label="${b.name}"><div class="bannerLabel"><b>${b.name}</b><span>${b.reading} · ${b.category}</span></div>${photo(imagePath.brand(b.id), mobile)}</section>
   <div class="wrap"><nav class="crumbs" aria-label="위치"><a href="#shop">오후상점</a><a href="#brands">브랜드</a><span>${b.name}</span></nav>
   <section class="brandPage"><div class="brandWorld" data-brand="${b.id}"><p class="brandName">${b.name}</p><p class="reading">${b.reading} · ${b.category} · ${b.origin}</p><h1>${b.headline}</h1><p class="story">${b.story}</p>
-  <dl class="facts">${b.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>${devices[b.id]?.() || ""}</div>
+  <dl class="facts">${b.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>${devices[b.id]?.() || ""}${storesOf(b.id).map(storeArea).join("")}</div>
   <div class="brandGoods"><p class="goodsCount">상품 ${list.length}가지</p>${cards(list, "cols2")}</div></section>
   <section class="section">${sectionHead("다른 브랜드")}<div class="brands compact">${brands
     .filter((x) => x.id !== b.id)
     .map(brandTile)
     .join("")}</div></section></div>`;
+}
+
+// ── 매장 ─────────────────────────────────────────────────────────────────
+// 가상 매장이다. 매장 영역마다 가상 매장 표시를 두고 주소·지도·전화번호를 쓰지 않는다.
+// 문구는 무엇을, 몇 분, 예약이 필요한지만 쓴다. 공간의 인상은 사진 한 장이 맡는다.
+const virtualStore = "가상 매장 · 방문할 수 없습니다";
+// 브랜드관 특성 장치 아래 '매장에서'. 매장에 자리가 있는 브랜드에만 그린다(storesOf)
+function storeArea(s) {
+  const head = "storeArea-" + s.id;
+  return `<section class="storeArea" aria-labelledby="${head}"><h2 id="${head}">매장에서</h2>
+  <p class="storeName"><b>${s.name}</b><span class="virtual">${virtualStore}</span></p>
+  <ul class="storeDoes">${s.activities.map((a) => `<li><b>${a.title}</b><span>${a.summary}</span></li>`).join("")}</ul>
+  <a class="more" href="#store/${s.id}">매장 안내 보기</a></section>`;
+}
+// 읽는 순서는 가상 매장 표시 → 사진 한 장 → 운영 시간 → 자리 안내 → 하는 것 → 픽업·시음 예약 버튼(F16).
+// 픽업 주문과 시음 예약은 기능이 붙기 전까지 버튼 자리만 두고 '준비 중'으로 표시한다.
+function storePage(s) {
+  const linked = brands.filter((b) => s.brands.includes(b.id));
+  const home = linked[0];
+  const pickup = products.filter(
+    (p) => s.brands.includes(p.brand) && p.sale !== "숨김",
+  );
+  const mobile = imagePath.store(s.id).replace(/\.jpg$/, "-m.jpg");
+  const facts = (list) =>
+    `<dl class="storeFacts">${list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+  main.innerHTML = `<div class="wrap storePage" data-brand="${home?.id ?? ""}"><nav class="crumbs" aria-label="위치"><a href="#shop">오후상점</a>${home ? `<a href="#brand/${home.id}">${home.name}</a>` : ""}<span>${s.name}</span></nav>
+  <header class="storeHead"><h1>${s.name}</h1><p>${s.line}</p><p class="virtual" data-store-part="virtual">${virtualStore}<small>포트폴리오용 매장이라 주소·지도·전화번호가 없습니다.</small></p></header>
+  <div class="storePhoto" data-store-part="photo"><span class="storePlate" aria-hidden="true">${s.name}</span>${photo(imagePath.store(s.id), mobile)}</div>
+  <div class="storeInfo"><section data-store-part="hours" aria-labelledby="storeHours"><h2 id="storeHours">운영 시간</h2>${facts(s.hours)}</section>
+  <section data-store-part="spots" aria-labelledby="storeSpots"><h2 id="storeSpots">자리 안내</h2><div class="floor"><ol aria-label="자리 안내">${s.spots
+    .map(
+      (spot) =>
+        `<li><small>${spot.where}</small><b>${spot.name}</b><span>${spot.note}</span></li>`,
+    )
+    .join("")}</ol><span class="door">입구</span></div></section></div>
+  <section class="storeDo" data-store-part="activities" aria-labelledby="storeDo"><h2 id="storeDo">매장에서 하는 것</h2><div class="activities">${s.activities
+    .map(
+      (a) =>
+        `<article class="activity"><h3>${a.title}</h3><p>${a.detail}</p>${facts(a.facts)}${a.id === "pickup" ? `<p class="pickupGoods"><small>받을 수 있는 상품</small>${pickup.map((p) => `<a href="#product/${p.id}">${p.name}</a>`).join("")}</p>` : ""}</article>`,
+    )
+    .join("")}</div></section>
+  <div class="activities storeActions" data-store-part="actions">${s.activities.map((a) => `<p><button type="button" class="button primary block" disabled>${a.action}</button><small>준비 중</small></p>`).join("")}</div>
+  ${linked.map((b) => `<a class="brandBand" data-brand="${b.id}" href="#brand/${b.id}"><b>${b.name}</b><span class="more">브랜드관 보기</span></a>`).join("")}</div>`;
 }
 
 // ── 상품 상세 ────────────────────────────────────────────────────────────
@@ -893,6 +938,7 @@ async function render(sync = false) {
     restore();
     const product = name === "product" && productById(arg);
     const brand = name === "brand" && brands.find((b) => b.id === arg);
+    const shopStore = name === "store" && stores.find((s) => s.id === arg);
     let title = "";
     if (product?.sale === "숨김")
       main.innerHTML =
@@ -910,6 +956,9 @@ async function render(sync = false) {
     } else if (brand) {
       brandPage(brand);
       title = brand.name;
+    } else if (shopStore) {
+      storePage(shopStore);
+      title = shopStore.name;
     } else if (name === "gift" || name === "all") {
       listPage(name);
       title = name === "gift" ? "선물" : "전체 상품";

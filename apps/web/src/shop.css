@@ -598,6 +598,228 @@ body.shop {
   text-underline-offset: 3px;
 }
 
+/* ── 매장: 브랜드관의 '매장에서'와 매장 페이지 ───────────────────── */
+/* 매장 영역이 붙으면 왼쪽 열이 화면보다 길어져서 따라오지 않게 둔다 */
+.brandWorld:has(.storeArea) {
+  position: static;
+}
+.storeArea {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--brand-ink);
+  color: var(--brand-ink);
+}
+.storeArea h2 {
+  margin: 0 0 var(--space-3);
+  font: 400 var(--text-lg) / var(--leading-tight) var(--font-display);
+}
+.storeName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+.storeName b {
+  font: 400 19px / 1.3 var(--brand-font);
+}
+.virtual {
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+.storeName .virtual {
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+}
+.storeDoes {
+  margin: var(--space-3) 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.storeDoes li {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.storeDoes b {
+  font-weight: 500;
+}
+.storeDoes span {
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+.storeArea .more {
+  color: inherit;
+}
+
+.storeHead {
+  padding: var(--space-4) 0 var(--space-5);
+}
+.storeHead h1 {
+  margin: 0 0 var(--space-3);
+  font: 400 var(--text-3xl) / var(--leading-tight) var(--brand-font);
+  color: var(--brand-ink);
+}
+.storeHead p {
+  max-width: 640px;
+  margin: 0;
+  color: var(--ink-soft);
+}
+.storeHead .virtual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  max-width: none;
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ink);
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.storeHead .virtual small {
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+/* 사진 한 장. 없으면 브랜드 바탕색 판에 매장 이름만 남는다 */
+.storePhoto {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  max-height: 56vh;
+  min-height: 300px;
+  overflow: hidden;
+  background: var(--brand-ground);
+}
+.storePlate {
+  position: absolute;
+  left: var(--space-5);
+  bottom: var(--space-5);
+  font: 400 clamp(32px, 5vw, 64px) / 1.2 var(--brand-font);
+  color: var(--brand-ink);
+}
+.storeInfo {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: var(--space-7);
+  margin-top: var(--space-7);
+}
+.storePage h2 {
+  margin: 0 0 var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--ink);
+  font: 400 var(--text-xl) / var(--leading-tight) var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+.storeFacts {
+  margin: 0;
+}
+.storeFacts div {
+  display: grid;
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.storeFacts dt {
+  color: var(--ink-faint);
+}
+.storeFacts dd {
+  margin: 0;
+}
+/* 자리 안내: 위가 안쪽, 아래가 입구. 목록은 입구에서 가까운 순서라 거꾸로 쌓는다 */
+.floor {
+  position: relative;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+  border: 1px solid var(--brand-ink);
+  background: var(--brand-ground);
+  color: var(--brand-ink);
+}
+.floor ol {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.floor li {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-4);
+  border: 1px solid var(--brand-ink);
+  background: var(--paper);
+  font-size: var(--text-sm);
+}
+.floor li small {
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.floor li b {
+  font: 400 var(--text-lg) / var(--leading-tight) var(--font-display);
+}
+.floor li span {
+  color: var(--ink-soft);
+}
+.door {
+  position: absolute;
+  left: var(--space-6);
+  bottom: -1px;
+  padding: 2px var(--space-3) 0;
+  background: var(--paper);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+.storeDo {
+  margin-top: var(--space-7);
+}
+.activities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+.activity h3 {
+  margin: 0 0 var(--space-2);
+  font: 400 var(--text-xl) / var(--leading-tight) var(--font-display);
+}
+.activity > p {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+.pickupGoods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+.pickupGoods small {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.pickupGoods a {
+  border-bottom: 1px solid currentColor;
+}
+.storeActions {
+  margin-top: var(--space-5);
+}
+.storeActions p {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  text-align: center;
+}
+.storeActions small {
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+
 /* ── 상품 상세 ─────────────────────────────────────────────────── */
 .detail {
   display: grid;
@@ -1228,6 +1450,22 @@ body.shop {
   .brandBanner:has(.photo) {
     aspect-ratio: 4 / 5;
     max-height: none;
+  }
+  .storePhoto {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+  }
+  .storePhoto:has(.photo) {
+    aspect-ratio: 4 / 5;
+    max-height: none;
+  }
+  .storeInfo,
+  .activities {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+  .storeActions {
+    gap: var(--space-3);
   }
   .bannerLabel {
     bottom: var(--space-5);
