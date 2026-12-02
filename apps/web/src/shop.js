@@ -9,6 +9,7 @@ import {
   sessionKey,
   sessionStorageKey,
 } from "./session.js";
+import { mountFreshStart } from "./fresh-start.js";
 import {
   products,
   brands,
@@ -918,3 +919,14 @@ window.addEventListener("storage", (e) => {
   if (e.key === sessionKey && checkSession()) return;
   if (!e.key || e.key === storageKey || e.key === updateKey) void render(true);
 });
+
+const freshStart = document.querySelector("#freshStart");
+const freshHost = document.querySelector(".shopFoot .wrap");
+if (freshStart && freshHost) {
+  mountFreshStart({
+    trigger: freshStart,
+    host: freshHost,
+    note: "확인하면 홈으로 이동합니다.",
+    to: "/",
+  });
+}

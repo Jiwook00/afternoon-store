@@ -1,5 +1,6 @@
 import { art, brands, products } from "@afternoon/catalog";
 import { merchEditor } from "./admin-merch.js";
+import { mountFreshStart } from "./fresh-start.js";
 import { currentSession, newId, sessionKey } from "./session.js";
 
 const task = document.querySelector("#task");
@@ -545,3 +546,14 @@ window.addEventListener("pageshow", () => void restore());
 window.addEventListener("storage", (event) => {
   if (event.key === sessionKey) location.reload();
 });
+
+const freshStart = document.querySelector("#freshStart");
+const freshHost = document.querySelector(".masthead .page");
+if (freshStart && freshHost) {
+  mountFreshStart({
+    trigger: freshStart,
+    host: freshHost,
+    note: "확인하면 관리자 로그인도 풀려 계정 선택부터 다시 시작합니다.",
+    to: "/admin.html",
+  });
+}

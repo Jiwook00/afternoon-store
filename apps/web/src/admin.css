@@ -90,6 +90,19 @@ button:disabled {
 button:disabled:hover {
   background: var(--paper);
 }
+button.textLink {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+button.textLink:hover {
+  background: none;
+  color: var(--ink);
+}
 button.primary {
   background: var(--ink);
   color: var(--paper);
