@@ -315,7 +315,7 @@ function brandPage(b) {
 
 // ── 상품 상세 ────────────────────────────────────────────────────────────
 let refreshDetail;
-// 편성(배지·함께 곁들이면 좋은)은 MD가 관리자에서 바꾸면 이 화면에서도 바로 다시 그린다.
+// 편성(배지·함께 곁들이면 좋은·상세 영역 순서)은 MD가 관리자에서 바꾸면 이 화면에서도 바로 다시 그린다.
 function badgeHtml(p) {
   const badge = merch.badges[p.id];
   return badge ? `<span class="badge">${esc(badge)}</span>` : "";
@@ -325,8 +325,18 @@ function pairsSection(p) {
     .map(productById)
     .filter((x) => x && x.sale !== "숨김");
   return pairs.length
-    ? `<section class="section pairs">${sectionHead("함께 곁들이면 좋은")}${cards(pairs, "cols3")}</section>`
+    ? `<section class="section pairs" data-detail="pairs">${sectionHead("함께 곁들이면 좋은")}${cards(pairs, "cols3")}</section>`
     : "";
+}
+function storySection(p) {
+  const b = brandOf(p);
+  return `<a class="brandBand" data-detail="story" data-brand="${b.id}" href="#brand/${b.id}"><b>${b.name}</b><span>${b.headline}</span><span class="more">브랜드관 보기</span></a>`;
+}
+// 구매 영역 아래 영역(함께 곁들이면 좋은·브랜드 이야기)은 상품마다 MD가 정한 순서로 그리고, 빠진 영역은 숨긴다.
+function detailMore(p) {
+  const shown = merch.detail[p.id] ?? merchDefaults.detail[p.id] ?? [];
+  const draw = { pairs: pairsSection, story: storySection };
+  return shown.map((id) => draw[id]?.(p) ?? "").join("");
 }
 function optionRows(p, current) {
   return p.variants
@@ -355,8 +365,7 @@ function detail(p) {
   <dl class="specs"><dt>배송</dt><dd>${isCold(p) ? '<span class="cold">냉장</span> · 냉장 포장으로 한 상자 발송' : "상온 택배"} · ${money(shipping.threshold)} 이상 무료배송</dd>
   <dt>보관</dt><dd>${p.storage}</dd><dt>소비기한</dt><dd>${p.shelf}</dd><dt>원산지·제조</dt><dd>${b.source}</dd>${p.gift ? "<dt>선물</dt><dd>선물 가능 · 주문서에서 쇼핑백 무료 선택</dd>" : ""}</dl>
   </div></section>
-  ${pairsSection(p)}
-  <a class="brandBand" data-brand="${b.id}" href="#brand/${b.id}"><b>${b.name}</b><span>${b.headline}</span><span class="more">브랜드관 보기</span></a></div>`;
+  <div class="detailMore">${detailMore(p)}</div></div>`;
   const status = main.querySelector("#feedback");
   function update() {
     const inCart = lines.find((l) => l.variant === variant)?.qty || 0;
@@ -416,10 +425,7 @@ function detail(p) {
     main
       .querySelector(".english")
       .insertAdjacentHTML("beforeend", badgeHtml(p));
-    main.querySelector(".pairs")?.remove();
-    main
-      .querySelector(".brandBand")
-      .insertAdjacentHTML("beforebegin", pairsSection(p));
+    main.querySelector(".detailMore").innerHTML = detailMore(p);
     if (picker) {
       if (!variant.stock) variant = p.variants.find((v) => v.stock) || variant;
       picker.innerHTML = optionRows(p, variant);
