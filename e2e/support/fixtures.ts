@@ -24,6 +24,10 @@ function pendingPhotos(): string[] {
   return [
     "/img/stores/uji-hours-tea-house-front.jpg",
     "/img/stores/uji-hours-tea-house-front-m.jpg",
+    "/img/feed/store-front.jpg",
+    "/img/feed/matcha-levels.jpg",
+    "/img/feed/pound-butter.jpg",
+    "/img/feed/gift-tins.jpg",
   ].map((path) => `404 GET ${path}`);
 }
 

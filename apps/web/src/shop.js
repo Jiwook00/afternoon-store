@@ -10,6 +10,7 @@ import {
   sessionStorageKey,
 } from "./session.js";
 import { mountFreshStart } from "./fresh-start.js";
+import { account, repoUrl, greeting, feedImage, posts } from "./feed.js";
 import {
   products,
   brands,
@@ -236,7 +237,7 @@ function addSet(set, button) {
       '<a href="#cart">장바구니 보기</a>';
 }
 // 홈 영역은 MD가 정한 순서(merch.layout)로 놓는다. 소개 문구와 배너는 맨 위에 고정이다.
-// 매장 블록은 편성 대상이 아니라 MD 영역 다음, 맨 아래에 고정이다.
+// 매장·SNS 블록은 편성 대상이 아니라 MD 영역 다음, 맨 아래에 고정이다.
 function home(anchor) {
   const list = visible();
   const sections = {
@@ -253,7 +254,13 @@ function home(anchor) {
     <p>말차 디저트, 프랑스 버터, 실론 홍차, 직접 구운 파운드. 오후의 차 한 상에 올릴 것들을 고르는 편집숍</p>
     <a href="https://github.com/Jiwook00/afternoon-store#처음-보신다면">코드·설계 보기 (GitHub)</a>
   </div>
-  ${hero()}<div class="wrap">${merch.layout.map((id) => sections[id]?.() || "").join("")}${storeSection()}</div>`;
+  ${hero()}<div class="wrap">${merch.layout.map((id) => sections[id]?.() || "").join("")}${storeSection()}${feedSection()}</div>`;
+  for (const tile of main.querySelectorAll("[data-post]"))
+    tile.onclick = () =>
+      openPost(
+        posts.find((p) => p.id === tile.dataset.post),
+        tile,
+      );
   for (const button of main.querySelectorAll("[data-set]"))
     button.onclick = () =>
       addSet(
@@ -369,6 +376,58 @@ function storePage(s) {
     )
     .join("")}</div></section>
   <figure class="storeInside" data-brand="${s.brands[0] ?? ""}" data-store-part="inside"><span class="storePlate">${photo(inside, mobilePhoto(inside))}</span><figcaption>매장 안쪽 바와 상품 선반</figcaption></figure></div>`;
+}
+
+// ── SNS 피드 ─────────────────────────────────────────────────────────────
+// 가상 계정의 게시물 4칸(feed.js). 칸에는 사진만 두고, 누르면 대화상자에서 본문과 연결 상품을 본다.
+// 대화상자는 <dialog>와 showModal()이다. 포커스 가두기·Esc는 브라우저가 맡고,
+// 닫으면 누른 칸으로 포커스를 돌린다. 게시물 주소와 이전·다음 넘기기는 두지 않는다(결정 022).
+const dateText = (date) => date.replaceAll("-", ". ") + ".";
+function feedSection() {
+  return `<section class="section" id="sns" aria-label="SNS"><header class="feedHead"><p class="feedLabel">SNS</p><h2>${account}</h2><span class="virtualTag">가상 계정</span></header>
+  <ul class="feed">${posts
+    .map(
+      (p) =>
+        `<li><button type="button" class="tile" data-post="${p.id}" aria-label="게시물: ${p.alt}" aria-haspopup="dialog"><span class="feedPlate" data-brand="${p.brand}">${photo(feedImage(p.id))}</span></button></li>`,
+    )
+    .join("")}</ul></section>`;
+}
+let postDialog;
+let postOpener = null;
+function postProduct(p) {
+  const product = p.product && productById(p.product);
+  if (!product || product.sale === "숨김") return "";
+  return `<div class="postProduct">${art(product)}<span><small>${brandOf(product).name}</small><b>${product.name}</b>${priceLabel(product)}</span><a class="button small" href="#product/${product.id}" data-leave>상품 보기</a></div>`;
+}
+function openPost(p, opener) {
+  if (!p) return;
+  if (!postDialog) {
+    postDialog = document.createElement("dialog");
+    postDialog.className = "post";
+    postDialog.setAttribute("aria-labelledby", "postAccount");
+    document.body.append(postDialog);
+    postDialog.addEventListener("close", () => {
+      document.documentElement.classList.remove("modalOpen");
+      postOpener?.focus();
+      postOpener = null;
+    });
+    postDialog.addEventListener("click", (e) => {
+      // 바깥(배경)을 누르면 닫힌다. 상품 보기는 상세로 가므로 칸으로 포커스를 돌리지 않는다
+      if (e.target === postDialog || e.target.closest("[data-close]"))
+        postDialog.close();
+      else if (e.target.closest("[data-leave]")) {
+        postOpener = null;
+        postDialog.close();
+      }
+    });
+  }
+  postOpener = opener;
+  postDialog.innerHTML = `<div class="postInner"><span class="postPhoto feedPlate" data-brand="${p.brand}">${photo(feedImage(p.id))}</span>
+  <div class="postSide"><header class="postHead"><h2 id="postAccount">${account}</h2><span class="virtualTag">가상 계정</span><button type="button" class="postClose" data-close>닫기</button></header>
+  <div class="postBody"><p>${greeting}</p><div class="postLinks"><a class="button small" href="/admin.html">관리자 화면</a><a class="button small" href="${repoUrl}">코드 보기</a></div>
+  <p class="tags">${p.tags}</p><time datetime="${p.date}">${dateText(p.date)}</time></div>${postProduct(p)}</div></div>`;
+  document.documentElement.classList.add("modalOpen");
+  postDialog.showModal();
 }
 
 // ── 상품 상세 ────────────────────────────────────────────────────────────
@@ -996,7 +1055,7 @@ async function render(sync = false) {
       );
       title = name === "complete" ? "주문 완료" : "주문 상세";
     } else if (!(sync === true && main.dataset.route === route))
-      home(["sets", "brands"].includes(name) ? name : "");
+      home(["sets", "brands", "store", "sns"].includes(name) ? name : "");
     else home();
     document.title = title ? title + " · 오후상점" : "오후상점";
     main.dataset.route = route;
@@ -1069,10 +1128,17 @@ if (preview) {
   );
 }
 
+// 개발자 도구를 연 사람에게 남기는 한 줄. 상점을 열 때 한 번(관리자 미리보기 안에서는 남기지 않는다)
+if (!preview)
+  console.log("오후상점을 만든 김지욱입니다.\n코드와 설계 기록: " + repoUrl);
 const returned = new URLSearchParams(location.search);
 if (returned.has("payment")) void returnToss(returned);
 else void render();
 window.addEventListener("hashchange", () => {
+  if (postDialog?.open) {
+    postOpener = null;
+    postDialog.close();
+  }
   window.scrollTo(0, 0);
   void render();
   main.focus({ preventScroll: true });
