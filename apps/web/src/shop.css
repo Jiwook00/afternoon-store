@@ -1105,6 +1105,316 @@ body.shop {
   text-underline-offset: 3px;
 }
 
+/* ── 매장: 홈 하단 블록, 브랜드관 한 줄, 매장 페이지 ───────────────── */
+/* 사진 자리. 사진이 없으면 바탕색 판이 남는다. 외관은 짙은 브랜드색, 내부는 브랜드 바탕색 */
+.storePlate {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--brand-ground, var(--paper-alt));
+}
+.storePlate.front,
+.storeBanner.front {
+  background: var(--brand-ink, var(--ink));
+}
+.virtualTag {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  color: var(--ink-soft);
+  font: 400 11px / 18px var(--font-body);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.storeCard {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: var(--space-6);
+  align-items: center;
+}
+.storeCard .storePlate {
+  aspect-ratio: 3 / 2;
+}
+.storeText {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  padding-bottom: var(--space-2);
+}
+.storeText h3 {
+  margin: 0;
+  font: 400 var(--text-xl) / 1.35 var(--font-display);
+  letter-spacing: 0.02em;
+}
+.storeFacts {
+  width: 100%;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.storeFacts div,
+.storeHours div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.storeFacts dt,
+.storeHours dt {
+  color: var(--ink-faint);
+}
+.storeFacts dd,
+.storeHours dd {
+  margin: 0;
+}
+.storeLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.storeLine b {
+  font-weight: 500;
+}
+.storeLine .more {
+  margin-left: auto;
+}
+.storeLine:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.storeBanner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  max-height: 56vh;
+  min-height: 300px;
+  overflow: hidden;
+}
+.storePage {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: var(--space-7);
+  align-items: start;
+  padding-top: var(--space-4);
+}
+.storeInfo p {
+  margin: 0;
+}
+.storeInfo h1 {
+  margin: var(--space-3) 0 var(--space-3);
+  font: 400 var(--text-3xl) / var(--leading-tight) var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+.storeInfo .story {
+  margin-bottom: var(--space-5);
+}
+.storeLabel {
+  margin: 0 0 var(--space-3) !important;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.storeHours {
+  margin: 0 0 var(--space-6);
+  border-top: 1px solid var(--ink);
+}
+.storeHours div {
+  padding: var(--space-3) 0;
+}
+.brandAbout {
+  margin-top: 0;
+}
+.brandAbout .reading {
+  margin: var(--space-2) 0 var(--space-5) !important;
+  color: inherit;
+  opacity: 0.75;
+}
+.brandAbout h2 {
+  margin: 0 0 var(--space-3);
+  font: 400 var(--text-xl) / 1.35 var(--font-display);
+}
+.brandAbout .story {
+  margin: 0 0 var(--space-5) !important;
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+.brandAbout .facts {
+  margin-bottom: var(--space-2);
+}
+.storeInside {
+  margin: var(--space-7) 0 0;
+}
+.storeInside .storePlate {
+  aspect-ratio: 21 / 9;
+}
+.storeInside figcaption {
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+
+/* ── SNS: 홈 하단 게시물 4칸과 게시물 대화상자 ──────────────────── */
+/* 계정 이름 한 줄 + 작은 정사각형 네 칸을 넓은 간격으로. 플랫폼 로고·반응 수는 쓰지 않는다 */
+.feedHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.feedHead h2 {
+  margin: 0;
+  font: 400 var(--text-2xl) / var(--leading-tight) var(--font-display);
+  letter-spacing: 0.02em;
+}
+.feedLabel {
+  width: 100%;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+}
+.feed {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 240px));
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.feedPlate {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--brand-ground, var(--paper-alt));
+}
+.tile .feedPlate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(28 28 26 / 0);
+  transition: background 0.2s var(--ease);
+}
+.tile:hover .feedPlate::after {
+  background: rgb(28 28 26 / 0.12);
+}
+.modalOpen {
+  overflow: hidden;
+}
+.post {
+  width: fit-content;
+  max-width: calc(100vw - 80px);
+  max-height: calc(100vh - 80px);
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+}
+.post::backdrop {
+  background: rgb(28 28 26 / 0.62);
+}
+.postInner {
+  display: grid;
+  grid-template-columns: min(560px, calc(100vh - 80px)) 380px;
+}
+.postSide {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+}
+.postHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.postHead h2 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.postClose {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.postClose::after {
+  content: " ✕";
+  font-size: 11px;
+}
+.postClose:hover {
+  color: var(--ink);
+}
+.postBody {
+  flex: 1;
+  padding: var(--space-5);
+  font-size: var(--text-sm);
+  line-height: 1.75;
+}
+.postBody p {
+  margin: 0 0 var(--space-3);
+}
+.postLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+.postBody .tags {
+  color: var(--ink-soft);
+}
+.postBody time {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.postProduct {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0 var(--space-5) var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.postProduct .art {
+  aspect-ratio: 1;
+}
+.postProduct small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.postProduct b {
+  display: block;
+  font-weight: 500;
+}
+
 /* ── 바닥 ──────────────────────────────────────────────────────── */
 .shopFoot {
   margin-top: var(--space-8);
@@ -1305,5 +1615,58 @@ body.shop {
   .orderRows b {
     grid-row: 1;
     grid-column: 2;
+  }
+}
+
+/* 매장: 휴대폰은 사진 위·글 아래, 매장 페이지 머리와 내부 사진은 세로 4:5 */
+@media (max-width: 760px) {
+  .storeCard,
+  .storePage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .storeBanner {
+    aspect-ratio: 4 / 5;
+    max-height: none;
+    min-height: 0;
+  }
+  .storeInside .storePlate {
+    aspect-ratio: 4 / 5;
+  }
+  /* SNS: 2×2, 대화상자는 화면 전체에 위에 계정·닫기 고정, 사진 아래 본문 */
+  .feed {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+  .feedHead {
+    margin-bottom: var(--space-5);
+  }
+  .post {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    overflow: auto;
+  }
+  .postInner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .postSide {
+    display: contents;
+  }
+  .postHead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    order: -1;
+    background: var(--paper);
+    padding: var(--space-2) var(--gutter);
+  }
+  .postBody {
+    padding: var(--space-4) var(--gutter);
+  }
+  .postProduct {
+    margin: 0 var(--gutter) var(--space-6);
   }
 }
