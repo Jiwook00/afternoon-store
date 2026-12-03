@@ -14,7 +14,18 @@ function describe(response: Response): string {
 }
 
 /** 같은 출처 응답 중 일부러 4xx를 받는 요청. 관리자 화면은 열 때 로그인 여부를 먼저 묻는다 */
-const alwaysExpected = ["401 GET /api/admin/session"];
+const alwaysExpected = ["401 GET /api/admin/session", ...pendingPhotos()];
+
+/**
+ * 아직 파일이 없는 사진. 화면은 404를 받으면 바탕색 판을 남긴다(사진 없음은 F16 테스트가 따로 지킨다).
+ * 사진을 넣는 PR이 여기서 그 경로를 지운다. 비면 이 함수도 지운다
+ */
+function pendingPhotos(): string[] {
+  return [
+    "/img/stores/uji-hours-tea-house-front.jpg",
+    "/img/stores/uji-hours-tea-house-front-m.jpg",
+  ].map((path) => `404 GET ${path}`);
+}
 
 /** 컨텍스트 안의 모든 탭에서 생기는 오류를 모은다 */
 class Watch {
