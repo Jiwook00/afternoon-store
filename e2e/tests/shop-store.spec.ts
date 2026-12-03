@@ -136,6 +136,8 @@ test.describe("사진 없음", () => {
     allowedFailures: [
       "404 GET /img/stores/uji-hours-tea-house.jpg",
       "404 GET /img/stores/uji-hours-tea-house-m.jpg",
+      "404 GET /img/stores/uji-hours-tea-house-front.jpg",
+      "404 GET /img/stores/uji-hours-tea-house-front-m.jpg",
     ],
   });
   test("F16 매장 사진이 없어도 바탕색 판으로 깨지지 않는다", async ({
