@@ -1105,6 +1105,159 @@ body.shop {
   text-underline-offset: 3px;
 }
 
+/* ── 매장: 홈 하단 블록, 브랜드관 한 줄, 매장 페이지 ───────────────── */
+/* 사진 자리. 사진이 없으면 바탕색 판이 남는다. 외관은 짙은 브랜드색, 내부는 브랜드 바탕색 */
+.storePlate {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--brand-ground, var(--paper-alt));
+}
+.storePlate.front,
+.storeBanner.front {
+  background: var(--brand-ink, var(--ink));
+}
+.virtualTag {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  color: var(--ink-soft);
+  font: 400 11px / 18px var(--font-body);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.storeCard {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: var(--space-6);
+  align-items: center;
+}
+.storeCard .storePlate {
+  aspect-ratio: 3 / 2;
+}
+.storeText {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  padding-bottom: var(--space-2);
+}
+.storeText h3 {
+  margin: 0;
+  font: 400 var(--text-xl) / 1.35 var(--font-display);
+  letter-spacing: 0.02em;
+}
+.storeFacts {
+  width: 100%;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.storeFacts div,
+.storeHours div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.storeFacts dt,
+.storeHours dt {
+  color: var(--ink-faint);
+}
+.storeFacts dd,
+.storeHours dd {
+  margin: 0;
+}
+.storeLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.storeLine b {
+  font-weight: 500;
+}
+.storeLine .more {
+  margin-left: auto;
+}
+.storeLine:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.storeBanner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  max-height: 56vh;
+  min-height: 300px;
+  overflow: hidden;
+}
+.storePage {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: var(--space-7);
+  align-items: start;
+  padding-top: var(--space-4);
+}
+.storeInfo p {
+  margin: 0;
+}
+.storeInfo h1 {
+  margin: var(--space-3) 0 var(--space-3);
+  font: 400 var(--text-3xl) / var(--leading-tight) var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+.storeInfo .story {
+  margin-bottom: var(--space-5);
+}
+.storeLabel {
+  margin: 0 0 var(--space-3) !important;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.storeHours {
+  margin: 0 0 var(--space-6);
+  border-top: 1px solid var(--ink);
+}
+.storeHours div {
+  padding: var(--space-3) 0;
+}
+.brandAbout {
+  margin-top: 0;
+}
+.brandAbout .reading {
+  margin: var(--space-2) 0 var(--space-5) !important;
+  color: inherit;
+  opacity: 0.75;
+}
+.brandAbout h2 {
+  margin: 0 0 var(--space-3);
+  font: 400 var(--text-xl) / 1.35 var(--font-display);
+}
+.brandAbout .story {
+  margin: 0 0 var(--space-5) !important;
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+.brandAbout .facts {
+  margin-bottom: var(--space-2);
+}
+.storeInside {
+  margin: var(--space-7) 0 0;
+}
+.storeInside .storePlate {
+  aspect-ratio: 21 / 9;
+}
+.storeInside figcaption {
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+
 /* ── 바닥 ──────────────────────────────────────────────────────── */
 .shopFoot {
   margin-top: var(--space-8);
@@ -1305,5 +1458,22 @@ body.shop {
   .orderRows b {
     grid-row: 1;
     grid-column: 2;
+  }
+}
+
+/* 매장: 휴대폰은 사진 위·글 아래, 매장 페이지 머리와 내부 사진은 세로 4:5 */
+@media (max-width: 760px) {
+  .storeCard,
+  .storePage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+  .storeBanner {
+    aspect-ratio: 4 / 5;
+    max-height: none;
+    min-height: 0;
+  }
+  .storeInside .storePlate {
+    aspect-ratio: 4 / 5;
   }
 }

@@ -23,6 +23,8 @@ import {
   detailSections,
   bannerOf,
   bannerImages,
+  stores,
+  storesOf,
 } from "@afternoon/catalog";
 
 const main = document.querySelector("main");
@@ -234,6 +236,7 @@ function addSet(set, button) {
       '<a href="#cart">장바구니 보기</a>';
 }
 // 홈 영역은 MD가 정한 순서(merch.layout)로 놓는다. 소개 문구와 배너는 맨 위에 고정이다.
+// 매장 블록은 편성 대상이 아니라 MD 영역 다음, 맨 아래에 고정이다.
 function home(anchor) {
   const list = visible();
   const sections = {
@@ -250,7 +253,7 @@ function home(anchor) {
     <p>말차 디저트, 프랑스 버터, 실론 홍차, 직접 구운 파운드. 오후의 차 한 상에 올릴 것들을 고르는 편집숍</p>
     <a href="https://github.com/Jiwook00/afternoon-store#처음-보신다면">코드·설계 보기 (GitHub)</a>
   </div>
-  ${hero()}<div class="wrap">${merch.layout.map((id) => sections[id]?.() || "").join("")}</div>`;
+  ${hero()}<div class="wrap">${merch.layout.map((id) => sections[id]?.() || "").join("")}${storeSection()}</div>`;
   for (const button of main.querySelectorAll("[data-set]"))
     button.onclick = () =>
       addSet(
@@ -309,12 +312,63 @@ function brandPage(b) {
   main.innerHTML = `<section class="brandBanner" data-brand="${b.id}" aria-label="${b.name}"><div class="bannerLabel"><b>${b.name}</b><span>${b.reading} · ${b.category}</span></div>${photo(imagePath.brand(b.id), mobile)}</section>
   <div class="wrap"><nav class="crumbs" aria-label="위치"><a href="#shop">오후상점</a><a href="#brands">브랜드</a><span>${b.name}</span></nav>
   <section class="brandPage"><div class="brandWorld" data-brand="${b.id}"><p class="brandName">${b.name}</p><p class="reading">${b.reading} · ${b.category} · ${b.origin}</p><h1>${b.headline}</h1><p class="story">${b.story}</p>
-  <dl class="facts">${b.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>${devices[b.id]?.() || ""}</div>
+  <dl class="facts">${b.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>${devices[b.id]?.() || ""}${storesOf(b.id).map(storeLine).join("")}</div>
   <div class="brandGoods"><p class="goodsCount">상품 ${list.length}가지</p>${cards(list, "cols2")}</div></section>
   <section class="section">${sectionHead("다른 브랜드")}<div class="brands compact">${brands
     .filter((x) => x.id !== b.id)
     .map(brandTile)
     .join("")}</div></section></div>`;
+}
+
+// ── 매장 ─────────────────────────────────────────────────────────────────
+// 가상 매장이다. 매장이 보이는 곳마다 가상 매장 표시를 두고 주소·지도·전화번호를 쓰지 않는다(결정 022).
+// 예약·픽업 없이 안내만 하고, 링크는 상점 안의 매장 페이지와 브랜드관으로만 간다.
+const virtualStore = "가상 매장 · 방문할 수 없습니다";
+const storeBrands = (s) => brands.filter((b) => s.brands.includes(b.id));
+const mobilePhoto = (src) => src.replace(/\.jpg$/, "-m.jpg");
+function storeFacts(s) {
+  const facts = [
+    ...storeBrands(s).map((b) => ["브랜드", `${b.name} · ${b.category}`]),
+    ["매장", s.summary],
+    ...s.hours.map(([, time]) => ["운영 시간", time]),
+  ];
+  return `<dl class="storeFacts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+}
+// 홈 하단 '매장'. 1280px은 사진 왼쪽·글 오른쪽, 390px은 사진 위
+function storeSection() {
+  return `<section class="section" id="store" aria-labelledby="storeHead"><header class="sectionHead"><h2 id="storeHead">매장</h2><p>${stores.length}곳</p></header>${stores
+    .map(
+      (s) =>
+        `<div class="storeCard" data-brand="${s.brands[0] ?? ""}"><a class="storePlate front" href="#stores" tabindex="-1" aria-hidden="true" data-store-part="front">${photo(imagePath.storeFront(s.id))}</a>
+  <div class="storeText"><span class="virtualTag">${virtualStore}</span><h3>${s.name}</h3>${storeFacts(s)}<a class="more" href="#stores">매장 안내 보기</a></div></div>`,
+    )
+    .join("")}</section>`;
+}
+// 브랜드관의 매장 한 줄. 매장이 연결된 브랜드에만 그린다(storesOf)
+function storeLine(s) {
+  return `<a class="storeLine" href="#stores"><b>${s.name}</b><span class="virtualTag">가상 매장</span><span class="more">매장 안내</span></a>`;
+}
+// 매장 페이지(#stores). 매장은 한 곳이다.
+// 읽는 순서: 외관 → 가상 매장 표시 → 이름 → 매장 소개 → 운영 시간 → 브랜드 소개 → 내부 사진(F16).
+// 브랜드 소개는 브랜드관 문구(catalog brands)를 그대로 쓴다.
+function storePage(s) {
+  const front = imagePath.storeFront(s.id);
+  const inside = imagePath.store(s.id);
+  main.innerHTML = `<section class="storeBanner front" data-brand="${s.brands[0] ?? ""}" aria-label="${s.name} 외관" data-store-part="front">${photo(front, mobilePhoto(front))}</section>
+  <div class="wrap"><nav class="crumbs" aria-label="위치"><a href="#shop">오후상점</a><span>매장</span><span>${s.name}</span></nav>
+  <section class="storePage"><div class="storeInfo">
+  <p data-store-part="virtual"><span class="virtualTag">${virtualStore}</span></p>
+  <h1 data-store-part="name">${s.name}</h1>
+  <div data-store-part="intro"><p class="storeLabel">매장 소개</p><p class="story">${s.intro}</p></div>
+  <div data-store-part="hours"><p class="storeLabel">운영 시간</p><dl class="storeHours">${s.hours.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div></div>
+  <div data-store-part="brand"><p class="storeLabel">브랜드</p>${storeBrands(s)
+    .map(
+      (b) =>
+        `<div class="device brandAbout" data-brand="${b.id}"><p class="brandName">${b.name}</p><p class="reading">${b.reading} · ${b.category} · ${b.origin}</p><h2>${b.headline}</h2><p class="story">${b.story}</p>
+  <dl class="facts">${b.facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl><a class="more" href="#brand/${b.id}">${b.name} 브랜드관 보기</a></div>`,
+    )
+    .join("")}</div></section>
+  <figure class="storeInside" data-brand="${s.brands[0] ?? ""}" data-store-part="inside"><span class="storePlate">${photo(inside, mobilePhoto(inside))}</span><figcaption>매장 안쪽 바와 상품 선반</figcaption></figure></div>`;
 }
 
 // ── 상품 상세 ────────────────────────────────────────────────────────────
@@ -910,6 +964,9 @@ async function render(sync = false) {
     } else if (brand) {
       brandPage(brand);
       title = brand.name;
+    } else if (name === "stores" && stores[0]) {
+      storePage(stores[0]);
+      title = stores[0].name;
     } else if (name === "gift" || name === "all") {
       listPage(name);
       title = name === "gift" ? "선물" : "전체 상품";
