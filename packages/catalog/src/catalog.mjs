@@ -182,11 +182,14 @@ export const brands = [
 ];
 
 // 이미지 경로 규칙. 파일이 아직 없으면 화면은 브랜드 바탕색 판으로 대신 보여 준다.
-/** @type {Record<"product" | "brand" | "set", (id: string) => string>} */
+// 브랜드·매장은 휴대폰용 세로 사진을 같은 이름 뒤에 -m을 붙여 둔다. 매장은 내부(store)와 외관(storeFront) 두 장이다.
+/** @type {Record<"product" | "brand" | "set" | "store" | "storeFront", (id: string) => string>} */
 export const imagePath = {
   product: (id) => "/img/products/" + id + ".jpg",
   brand: (id) => "/img/brands/" + id + ".jpg",
   set: (id) => "/img/sets/" + id + ".jpg",
+  store: (id) => "/img/stores/" + id + ".jpg",
+  storeFront: (id) => "/img/stores/" + id + "-front.jpg",
 };
 
 // variants: [옵션 id, 표시 이름, 가격, 초기 재고]
@@ -341,6 +344,50 @@ function brandOf(product) {
  */
 export function brand(id) {
   return brands.find((b) => b.id === id);
+}
+
+// ── 매장 ─────────────────────────────────────────────────────────────────
+// 가상 매장이다. 주소·지도·전화번호를 두지 않는다(결정 022). 예약·픽업 없이 안내만 한다.
+// 매장과 브랜드는 따로 두고 brands로 연결한다. 연결된 브랜드관에만 매장 한 줄이 생긴다.
+// 문구는 무엇을 두는지와 운영 시간만 쓴다. 상품 이름은 아래 상품 목록에서 만든다.
+
+/**
+ * @typedef {object} Store
+ * @property {string} id
+ * @property {string} name
+ * @property {string[]} brands 입점 브랜드 id
+ * @property {string} summary 홈 매장 블록의 한 줄
+ * @property {string} intro 매장 페이지의 매장 소개
+ * @property {[string, string][]} hours [이름, 시간] 한국 시간
+ */
+
+const ujiGoods = products.filter((p) => p.brand === "uji-hours");
+
+/** @type {Store[]} */
+export const stores = [
+  {
+    id: "uji-hours-tea-house",
+    name: "Uji Hours 티 하우스",
+    brands: ["uji-hours"],
+    summary: `Uji Hours 단독 매장. 웹과 같은 상품 ${String(ujiGoods.length)}가지, 안쪽에 말차 바`,
+    intro: `Uji Hours 상품만 두는 단독 매장입니다. 입구 쪽 선반에 웹과 같은 상품 ${String(ujiGoods.length)}가지(${ujiGoods.map((p) => p.name).join(", ")})를 두고, 안쪽에 말차를 마실 수 있는 바가 있습니다. 주소·지도·전화번호는 없습니다.`,
+    hours: [["매장", "매일 11:00~20:00"]],
+  },
+];
+
+// 없는 브랜드를 연결하면 불러오는 순간 실패한다(상품의 brandOf와 같다).
+for (const s of stores)
+  for (const id of s.brands)
+    if (!brands.some((b) => b.id === id))
+      throw new Error("매장에 연결한 브랜드가 없다: " + id);
+
+/**
+ * 이 브랜드가 들어간 매장
+ * @param {string} brandId
+ * @returns {Store[]}
+ */
+export function storesOf(brandId) {
+  return stores.filter((s) => s.brands.includes(brandId));
 }
 
 /**
