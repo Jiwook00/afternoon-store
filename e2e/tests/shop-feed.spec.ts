@@ -100,11 +100,12 @@ test("F17 홈 SNS 게시물 → 대화상자 → 상품 보기 → 상품 상세
   await dialog.getByRole("button", { name: "닫기" }).click();
   await expect(dialog).toBeHidden();
   await expect(front).toBeFocused();
-  expect(
-    await page.evaluate(
-      () => getComputedStyle(document.documentElement).overflow,
-    ),
-  ).not.toBe("hidden");
+  // 잠금 해제는 dialog의 close 이벤트(한 틱 뒤)에서 일어난다
+  await expect
+    .poll(() =>
+      page.evaluate(() => getComputedStyle(document.documentElement).overflow),
+    )
+    .not.toBe("hidden");
 
   // 상품 보기 → 대화상자가 닫히고 그 상품 상세
   await levels.click();
