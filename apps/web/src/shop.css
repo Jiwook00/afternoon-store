@@ -1258,6 +1258,163 @@ body.shop {
   color: var(--ink-faint);
 }
 
+/* ── SNS: 홈 하단 게시물 4칸과 게시물 대화상자 ──────────────────── */
+/* 계정 이름 한 줄 + 작은 정사각형 네 칸을 넓은 간격으로. 플랫폼 로고·반응 수는 쓰지 않는다 */
+.feedHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.feedHead h2 {
+  margin: 0;
+  font: 400 var(--text-2xl) / var(--leading-tight) var(--font-display);
+  letter-spacing: 0.02em;
+}
+.feedLabel {
+  width: 100%;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+  letter-spacing: 0.08em;
+}
+.feed {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 240px));
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.feedPlate {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--brand-ground, var(--paper-alt));
+}
+.tile .feedPlate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(28 28 26 / 0);
+  transition: background 0.2s var(--ease);
+}
+.tile:hover .feedPlate::after {
+  background: rgb(28 28 26 / 0.12);
+}
+.modalOpen {
+  overflow: hidden;
+}
+.post {
+  width: fit-content;
+  max-width: calc(100vw - 80px);
+  max-height: calc(100vh - 80px);
+  padding: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+}
+.post::backdrop {
+  background: rgb(28 28 26 / 0.62);
+}
+.postInner {
+  display: grid;
+  grid-template-columns: min(560px, calc(100vh - 80px)) 380px;
+}
+.postSide {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+}
+.postHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+.postHead h2 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.postClose {
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.postClose::after {
+  content: " ✕";
+  font-size: 11px;
+}
+.postClose:hover {
+  color: var(--ink);
+}
+.postBody {
+  flex: 1;
+  padding: var(--space-5);
+  font-size: var(--text-sm);
+  line-height: 1.75;
+}
+.postBody p {
+  margin: 0 0 var(--space-3);
+}
+.postLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+.postBody .tags {
+  color: var(--ink-soft);
+}
+.postBody time {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.postProduct {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  margin: 0 var(--space-5) var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.postProduct .art {
+  aspect-ratio: 1;
+}
+.postProduct small {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--ink-faint);
+}
+.postProduct b {
+  display: block;
+  font-weight: 500;
+}
+
 /* ── 바닥 ──────────────────────────────────────────────────────── */
 .shopFoot {
   margin-top: var(--space-8);
@@ -1475,5 +1632,41 @@ body.shop {
   }
   .storeInside .storePlate {
     aspect-ratio: 4 / 5;
+  }
+  /* SNS: 2×2, 대화상자는 화면 전체에 위에 계정·닫기 고정, 사진 아래 본문 */
+  .feed {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+  .feedHead {
+    margin-bottom: var(--space-5);
+  }
+  .post {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    overflow: auto;
+  }
+  .postInner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .postSide {
+    display: contents;
+  }
+  .postHead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    order: -1;
+    background: var(--paper);
+    padding: var(--space-2) var(--gutter);
+  }
+  .postBody {
+    padding: var(--space-4) var(--gutter);
+  }
+  .postProduct {
+    margin: 0 var(--gutter) var(--space-6);
   }
 }
